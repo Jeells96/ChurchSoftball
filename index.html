@@ -2,9 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="color-scheme" content="light">
 <title>League Scorebook</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,19 +16,23 @@
     --paper:#f6efdc;          /* warm scorecard cream */
     --paper-2:#efe6cf;        /* slightly deeper paper */
     --ink:#26211a;            /* pencil/ink */
-    --ink-soft:#6d6552;
+    --ink-soft:#5f5849;       /* 6.1:1 on paper — readable in sunlight */
     --field:#1f4d3a;          /* dugout green chrome */
     --field-2:#163a2c;
     --chalk:#fbfaf3;          /* chalk line white */
-    --seam:#b0271f;           /* baseball seam red */
+    --seam:#a3241d;           /* baseball seam red (4.5:1 on chalk) */
+    --seam-bright:#b0271f;    /* decorative only — never behind text */
     --seam-soft:rgba(176,39,31,.14);
-    --grid:#86a596;           /* printed scorebook grid line (muted green) */
+    --grid:#7d9c8d;           /* printed scorebook grid line (muted green) */
     --grid-soft:#cdd9cf;
     --gold:#c9a14a;
+    --focus:#0b6bcb;
     --shadow:0 10px 30px rgba(22,40,30,.18);
     --r:12px;
     --safe-t:env(safe-area-inset-top,0px);
     --safe-b:env(safe-area-inset-bottom,0px);
+    --cellw:62px;             /* width of one plate appearance box */
+    --cellh:58px;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
   html,body{margin:0;padding:0;height:100%;}
@@ -40,8 +45,22 @@
     overflow:hidden;
   }
   .mono{font-family:"Roboto Mono",ui-monospace,Menlo,monospace;}
-  button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit;}
-  input,select{font-family:inherit;font-size:16px;}
+  button{font-family:inherit;font-size:inherit;cursor:pointer;border:none;background:none;color:inherit;}
+  input,select,textarea{font-family:inherit;font-size:16px;}
+
+  /* Keyboard focus is visible everywhere; pointer focus stays quiet. */
+  :focus{outline:none;}
+  :focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:4px;}
+  .appbar :focus-visible,nav.tabs :focus-visible,thead :focus-visible,tfoot :focus-visible{
+    outline-color:#8ec9ff;
+  }
+  .sr-only{
+    position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
+    clip:rect(0 0 0 0);white-space:nowrap;border:0;
+  }
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;}
+  }
 
   /* ---------- App shell ---------- */
   #app{display:flex;flex-direction:column;height:100%;}
@@ -61,7 +80,7 @@
   }
   .seam-ball::before,.seam-ball::after{
     content:"";position:absolute;top:5px;bottom:5px;width:10px;
-    border:1.6px solid var(--seam);border-top:none;border-bottom:none;border-radius:50%;
+    border:1.6px solid var(--seam-bright);border-top:none;border-bottom:none;border-radius:50%;
   }
   .seam-ball::before{left:5px;border-right:none;}
   .seam-ball::after{right:5px;border-left:none;}
@@ -69,24 +88,31 @@
     font-size:19px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;
     margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
   }
-  .brand .sub{font-size:10px;letter-spacing:.28em;color:var(--gold);text-transform:uppercase;}
+  .brand .sub{font-size:11px;letter-spacing:.28em;color:var(--gold);text-transform:uppercase;}
   .appbar .iconbtn{
     color:var(--chalk);background:rgba(255,255,255,.1);border-radius:9px;
     width:38px;height:38px;font-size:18px;display:grid;place-items:center;flex:none;
   }
   .appbar .iconbtn:active{background:rgba(255,255,255,.22);}
+  .syncdot{
+    width:9px;height:9px;border-radius:50%;background:#8aa79a;flex:none;
+    box-shadow:0 0 0 2px rgba(255,255,255,.14);
+  }
+  .syncdot.ok{background:#4fbf7f;}
+  .syncdot.warn{background:var(--gold);}
+  .syncdot.err{background:#ef6b60;}
 
   /* ---------- Tabs ---------- */
   nav.tabs{
     display:flex;background:var(--field-2);padding:0 6px;gap:2px;z-index:25;
   }
   nav.tabs button{
-    flex:1;padding:11px 4px;color:rgba(255,255,255,.6);
+    flex:1;padding:11px 4px;color:rgba(255,255,255,.72);
     font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:500;
     border-bottom:3px solid transparent;display:flex;flex-direction:column;align-items:center;gap:3px;
   }
   nav.tabs button .ti{font-size:17px;line-height:1;}
-  nav.tabs button.active{color:var(--chalk);border-bottom-color:var(--gold);}
+  nav.tabs button[aria-selected="true"]{color:var(--chalk);border-bottom-color:var(--gold);}
 
   main{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;background:var(--paper);position:relative;}
   .wrap{padding:16px 14px calc(40px + var(--safe-b));max-width:760px;margin:0 auto;}
@@ -99,7 +125,7 @@
   }
   .card-pad{padding:14px;}
   .row{display:flex;align-items:center;gap:10px;}
-  .row.wrap{flex-wrap:wrap;}
+  .row.flexwrap{flex-wrap:wrap;}
   .grow{flex:1;min-width:0;}
   .btn{
     background:var(--field);color:var(--chalk);border-radius:10px;padding:12px 16px;
@@ -111,7 +137,7 @@
   .btn.ghost{background:transparent;color:var(--field);border:1.5px solid var(--field);}
   .btn.sm{padding:8px 12px;font-size:12px;border-radius:8px;}
   .btn.block{width:100%;}
-  .btn[disabled]{opacity:.4;}
+  .btn[disabled]{opacity:.45;cursor:not-allowed;}
   .pill{
     display:inline-flex;align-items:center;gap:6px;background:var(--paper-2);
     border:1px solid var(--grid-soft);border-radius:999px;padding:5px 11px;font-size:12px;
@@ -123,16 +149,17 @@
     width:100%;padding:11px 12px;border:1.5px solid var(--grid-soft);border-radius:9px;
     background:var(--paper);color:var(--ink);
   }
-  input.inp:focus,select.sel:focus{outline:none;border-color:var(--field);}
+  input.inp:focus,select.sel:focus{outline:none;border-color:var(--field);box-shadow:0 0 0 3px rgba(31,77,58,.18);}
+  input.inp:focus-visible,select.sel:focus-visible{outline:3px solid var(--focus);outline-offset:1px;}
   .muted{color:var(--ink-soft);}
   .empty{text-align:center;color:var(--ink-soft);padding:40px 16px;}
   .empty .big{font-size:40px;opacity:.5;margin-bottom:8px;}
-  .list-item{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid var(--grid-soft);}
+  .list-item{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid var(--grid-soft);width:100%;text-align:left;}
   .list-item:last-child{border-bottom:none;}
   .avatar{width:38px;height:38px;border-radius:50%;background:var(--field);color:var(--chalk);
     display:grid;place-items:center;font-weight:600;font-size:14px;flex:none;}
-  .tag{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft);}
-  .linkbtn{color:var(--seam);font-size:12px;letter-spacing:.06em;text-transform:uppercase;font-weight:600;}
+  .tag{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-soft);}
+  .linkbtn{color:var(--seam);font-size:12px;letter-spacing:.06em;text-transform:uppercase;font-weight:600;padding:6px 4px;}
 
   /* ---------- Scorebook grid ---------- */
   .sb-head{
@@ -141,13 +168,17 @@
   }
   .teamtoggle{display:flex;background:var(--paper-2);border-radius:10px;padding:3px;border:1px solid var(--grid-soft);}
   .teamtoggle button{padding:8px 14px;border-radius:8px;font-size:13px;font-weight:600;letter-spacing:.04em;color:var(--ink-soft);max-width:46vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-  .teamtoggle button.active{background:var(--field);color:var(--chalk);}
+  .teamtoggle button[aria-pressed="true"]{background:var(--field);color:var(--chalk);}
 
   .linescore{width:100%;border-collapse:collapse;margin-bottom:10px;background:var(--chalk);border:1px solid var(--grid-soft);border-radius:var(--r);overflow:hidden;}
   .linescore th,.linescore td{border:1px solid var(--grid-soft);padding:5px 0;text-align:center;font-size:12px;}
   .linescore th{background:var(--field);color:var(--chalk);font-weight:500;letter-spacing:.04em;}
-  .linescore td.tm{text-align:left;padding-left:8px;font-weight:600;white-space:nowrap;font-family:"Oswald";}
+  /* team name is a <th scope="row"> — undo the column-header chrome */
+  .linescore .tm{text-align:left;padding-left:8px;font-weight:600;white-space:nowrap;font-family:"Oswald";
+    background:var(--chalk);color:var(--ink);letter-spacing:0;}
   .linescore .rhe{background:var(--paper-2);font-weight:700;}
+  /* .rhe outranks `.linescore th`, so restate the header chrome for R/H/E */
+  .linescore thead .rhe{background:var(--field-2);color:var(--chalk);}
 
   .grid-scroll{overflow:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--grid);border-radius:10px;background:var(--paper);}
   table.scoregrid{border-collapse:collapse;}
@@ -159,24 +190,31 @@
   .col-order{width:26px;min-width:26px;}
   .col-name{width:128px;min-width:128px;position:sticky;left:0;z-index:6;background:var(--paper);}
   thead .col-name{z-index:8;background:var(--field);}
-  .col-inn{width:62px;min-width:62px;}
-  .col-stat{width:30px;min-width:30px;}
-  td.namecell{
+  .col-stat{width:32px;min-width:32px;}
+  /* the batter column is a <th scope="row">, so these must not be td-only */
+  .namecell{
     position:sticky;left:0;z-index:4;background:var(--paper);
-    padding:4px 6px;border-right:2px solid var(--grid);
+    padding:4px 6px;border-right:2px solid var(--grid);text-align:left;font-weight:400;
   }
-  td.namecell .nm{font-size:13px;font-weight:500;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-  td.namecell .pos{font-size:9px;letter-spacing:.1em;color:var(--ink-soft);text-transform:uppercase;}
-  td.ordercell{text-align:center;font-size:11px;color:var(--ink-soft);background:var(--paper-2);font-weight:600;}
-  td.statcell{text-align:center;font-size:12px;background:var(--paper-2);}
+  .namecell .nm{font-size:13px;font-weight:500;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .namecell .pos{font-size:10px;letter-spacing:.1em;color:var(--ink-soft);text-transform:uppercase;}
+  .ordercell{text-align:center;font-size:11px;color:var(--ink-soft);background:var(--paper-2);font-weight:600;}
+  .statcell{text-align:center;font-size:12px;background:var(--paper-2);}
   thead .col-stat{font-size:10px;letter-spacing:.04em;}
   tfoot td{background:var(--field);color:var(--chalk);text-align:center;font-size:12px;font-weight:500;height:30px;}
   tfoot td.lbl{position:sticky;left:0;text-align:right;padding-right:8px;background:var(--field-2);}
 
-  /* diamond cell */
-  .cellbtn{display:block;width:62px;height:58px;position:relative;background:var(--paper);}
+  /* an inning cell holds one or more plate-appearance boxes side by side */
+  .pawrap{display:flex;}
+  .cellbtn{
+    display:block;width:var(--cellw);height:var(--cellh);position:relative;background:var(--paper);
+    border-right:1px dashed var(--grid-soft);
+  }
+  .cellbtn:last-child{border-right:none;}
   .cellbtn:active{background:#efe7d0;}
   .cellbtn svg{display:block;width:100%;height:100%;}
+  .cellbtn.empty-extra{background:repeating-linear-gradient(45deg,var(--paper),var(--paper) 6px,var(--paper-2) 6px,var(--paper-2) 12px);}
+  .cellbtn.diffcell{box-shadow:inset 0 0 0 3px var(--seam);}
   .outnum{position:absolute;top:2px;right:3px;font-size:9px;color:var(--seam);font-weight:700;font-family:"Roboto Mono";}
   .rbidot{position:absolute;bottom:2px;left:3px;font-size:8px;color:var(--field);font-family:"Roboto Mono";font-weight:700;}
   .addbat{margin-top:10px;}
@@ -187,14 +225,16 @@
   .scrim.open{opacity:1;pointer-events:auto;}
   .sheet{
     width:100%;max-width:560px;background:var(--paper);border-radius:18px 18px 0 0;
-    max-height:92vh;overflow:auto;-webkit-overflow-scrolling:touch;
+    max-height:92dvh;overflow:auto;-webkit-overflow-scrolling:touch;
     transform:translateY(20px);transition:transform .2s;box-shadow:var(--shadow);
     padding:8px 16px calc(20px + var(--safe-b));
   }
+  @supports not (max-height:92dvh){ .sheet{max-height:88vh;} }
   .scrim.open .sheet{transform:translateY(0);}
   .sheet .grip{width:42px;height:5px;border-radius:3px;background:var(--grid-soft);margin:8px auto 12px;}
   .sheet h2{font-size:17px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;margin:0 0 2px;}
   .sheet .sh-sub{font-size:12px;color:var(--ink-soft);letter-spacing:.04em;margin-bottom:14px;}
+  .sheet-close{position:absolute;}
   .group-label{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-soft);margin:14px 0 7px;}
   .btn-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;}
   .btn-grid.five{grid-template-columns:repeat(5,1fr);}
@@ -204,15 +244,15 @@
   }
   .opt.hit{border-color:#bcd3c4;}
   .opt.out{color:var(--seam);}
-  .opt.sel{background:var(--field);color:var(--chalk);border-color:var(--field);}
-  .opt.out.sel{background:var(--seam);border-color:var(--seam);color:#fff;}
+  .opt[aria-pressed="true"]{background:var(--field);color:var(--chalk);border-color:var(--field);}
+  .opt.out[aria-pressed="true"]{background:var(--seam);border-color:var(--seam);color:#fff;}
 
-  .diamond-edit{display:flex;align-items:center;gap:16px;margin-top:6px;}
+  .diamond-edit{display:flex;align-items:center;gap:16px;margin-top:6px;flex-wrap:wrap;}
   .diamond-edit svg{width:128px;height:128px;flex:none;}
-  .base-dot{fill:var(--chalk);stroke:var(--ink-soft);stroke-width:2;}
+  .base-dot{fill:var(--chalk);stroke:var(--ink-soft);stroke-width:2;cursor:pointer;}
   .base-dot.reached{fill:var(--field);stroke:var(--field);}
   .base-dot.scored{fill:var(--seam);stroke:var(--seam);}
-  .de-side{flex:1;}
+  .de-side{flex:1;min-width:150px;}
   .stepper{display:flex;align-items:center;gap:0;border:1.5px solid var(--grid-soft);border-radius:9px;overflow:hidden;width:fit-content;}
   .stepper button{width:42px;height:40px;font-size:20px;background:var(--chalk);color:var(--field);}
   .stepper .val{width:46px;text-align:center;font-size:18px;font-weight:700;font-family:"Roboto Mono";}
@@ -230,27 +270,33 @@
   .stats-scroll{overflow:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--grid-soft);border-radius:var(--r);background:var(--chalk);}
   table.stats{border-collapse:collapse;width:100%;font-family:"Roboto Mono";}
   table.stats th,table.stats td{padding:8px 7px;text-align:right;font-size:12px;border-bottom:1px solid var(--grid-soft);white-space:nowrap;}
-  table.stats th{background:var(--field);color:var(--chalk);position:sticky;top:0;font-weight:500;letter-spacing:.02em;cursor:pointer;}
+  table.stats th{background:var(--field);color:var(--chalk);position:sticky;top:0;font-weight:500;letter-spacing:.02em;}
+  table.stats th button{color:inherit;font:inherit;padding:0;width:100%;text-align:right;}
   table.stats th.lname,table.stats td.lname{text-align:left;position:sticky;left:0;background:var(--chalk);z-index:2;font-family:"Oswald";}
   table.stats th.lname{background:var(--field);z-index:3;}
+  table.stats th.lname button{text-align:left;}
   table.stats tr:nth-child(even) td{background:var(--paper);}
   table.stats tr:nth-child(even) td.lname{background:var(--paper);}
   table.stats td.hl{color:var(--seam);font-weight:700;}
+  table.stats td.lname button{font:inherit;color:var(--ink);text-align:left;padding:0;}
+  table.stats tfoot td{background:var(--field-2);color:var(--chalk);font-weight:600;position:static;}
 
   .standings td,.standings th{font-family:"Oswald";}
   .toast{
     position:fixed;left:50%;bottom:calc(24px + var(--safe-b));transform:translateX(-50%) translateY(20px);
     background:var(--ink);color:var(--paper);padding:11px 18px;border-radius:10px;font-size:13px;letter-spacing:.04em;
     opacity:0;pointer-events:none;transition:all .22s;z-index:80;box-shadow:var(--shadow);
+    display:flex;align-items:center;gap:14px;max-width:calc(100vw - 32px);
   }
-  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);pointer-events:auto;}
+  .toast button{color:var(--gold);font-weight:700;text-transform:uppercase;font-size:12px;letter-spacing:.1em;flex:none;}
   .reorder{display:flex;flex-direction:column;gap:2px;}
   .reorder button{width:30px;height:22px;font-size:12px;background:var(--paper-2);border-radius:5px;color:var(--field);}
-  .fab-note{font-size:11px;color:var(--ink-soft);text-align:center;margin-top:8px;letter-spacing:.04em;}
+  .fab-note{font-size:12px;color:var(--ink-soft);text-align:center;margin-top:8px;letter-spacing:.04em;}
   .seg{display:flex;border:1px solid var(--grid-soft);border-radius:9px;overflow:hidden;}
   .seg button{flex:1;padding:9px 4px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft);background:var(--chalk);font-weight:600;}
-  .seg button.active{background:var(--field);color:var(--chalk);}
-  .hint{font-size:12px;color:var(--ink-soft);line-height:1.4;margin-top:6px;}
+  .seg button[aria-pressed="true"]{background:var(--field);color:var(--chalk);}
+  .hint{font-size:12px;color:var(--ink-soft);line-height:1.45;margin-top:6px;}
   .danger{color:var(--seam);}
 
   /* featured active game card */
@@ -262,67 +308,98 @@
   .feat-team:last-child{border-bottom:none;}
   .ft-name{flex:1;font-size:20px;font-weight:600;letter-spacing:.01em;}
   .ft-score{font-size:26px;font-weight:700;color:var(--field);}
-  .feat-foot{display:flex;align-items:center;gap:8px;padding:10px 16px 14px;}
+  .feat-foot{display:flex;align-items:center;gap:8px;padding:10px 16px 14px;flex-wrap:wrap;}
   .diff-chip{font-size:11px;font-weight:700;letter-spacing:.04em;color:#fff;background:var(--seam);padding:3px 8px;border-radius:6px;}
+  .arch-chip{font-size:10px;font-weight:700;letter-spacing:.1em;color:var(--ink-soft);background:var(--paper-2);border:1px solid var(--grid-soft);padding:2px 7px;border-radius:6px;text-transform:uppercase;}
 
-  /* discrepancy banners + cell highlight */
-  .discrep{background:#fbe7e4;border:1.5px solid var(--seam);color:#7d1a14;border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.35;margin-bottom:10px;letter-spacing:.01em;}
-  .agree{background:#e7f1ea;border:1px solid #bcd3c4;color:#205a40;border-radius:10px;padding:8px 12px;font-size:12.5px;margin-bottom:10px;}
-  td.cell-diff{background:var(--seam)!important;color:#fff!important;box-shadow:inset 0 0 0 2px #fff;font-weight:700;}
+  /* discrepancy banners + reconcile */
+  .discrep{background:#fbe7e4;border:1.5px solid var(--seam);color:#7d1a14;border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.4;margin-bottom:10px;letter-spacing:.01em;}
+  .discrep .btn{margin-top:8px;}
+  .agree{background:#e7f1ea;border:1px solid #bcd3c4;color:#1c5138;border-radius:10px;padding:8px 12px;font-size:12.5px;margin-bottom:10px;}
+
+  .rec-row{border:1px solid var(--grid-soft);border-radius:10px;background:var(--chalk);margin-bottom:10px;overflow:hidden;}
+  .rec-head{background:var(--paper-2);padding:8px 12px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-soft);font-weight:600;}
+  .rec-body{display:flex;gap:0;}
+  .rec-side{flex:1;padding:10px 12px;text-align:center;border-right:1px solid var(--grid-soft);}
+  .rec-side:last-child{border-right:none;}
+  .rec-side .who{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:4px;}
+  .rec-side .what{font-family:"Roboto Mono";font-size:15px;font-weight:700;color:var(--ink);margin-bottom:8px;min-height:20px;}
+  .rec-side .what.none{color:var(--ink-soft);font-weight:400;font-style:italic;}
+  .rec-side .btn{width:100%;}
+
+  /* box score / player card */
+  .bs-title{font-size:15px;font-weight:600;letter-spacing:.04em;margin:14px 0 6px;}
+  .kv{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--grid-soft);font-size:13px;}
+  .kv:last-child{border-bottom:none;}
+  .kv .k{color:var(--ink-soft);letter-spacing:.06em;text-transform:uppercase;font-size:11px;}
+  .kv .v{font-family:"Roboto Mono";font-weight:700;}
+  .statline{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0;}
+  .statbox{background:var(--chalk);border:1px solid var(--grid-soft);border-radius:10px;padding:9px 6px;text-align:center;}
+  .statbox .n{font-family:"Roboto Mono";font-size:19px;font-weight:700;color:var(--field);line-height:1.1;}
+  .statbox .l{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft);margin-top:2px;}
+  pre.share{white-space:pre;overflow:auto;background:var(--chalk);border:1px solid var(--grid-soft);
+    border-radius:10px;padding:12px;font-family:"Roboto Mono";font-size:11px;line-height:1.5;color:var(--ink);}
 </style>
 </head>
 <body>
 <div id="app">
   <header class="appbar">
     <div class="brand">
-      <div class="seam-ball"></div>
+      <div class="seam-ball" aria-hidden="true"></div>
       <div style="min-width:0">
         <div class="sub" id="leagueSub">Softball League</div>
         <h1 id="leagueName">League Scorebook</h1>
       </div>
     </div>
-    <button class="iconbtn" id="menuBtn" aria-label="Menu">⚙</button>
+    <span class="syncdot" id="syncDot" title="Sync status" role="img" aria-label="Sync status: starting"></span>
+    <button class="iconbtn" id="menuBtn" aria-label="Settings">⚙</button>
   </header>
 
-  <nav class="tabs" id="tabs">
-    <button data-tab="games" class="active"><span class="ti">⚾</span>Games</button>
-    <button data-tab="score"><span class="ti">📖</span>Scorebook</button>
-    <button data-tab="stats"><span class="ti">📊</span>Stats</button>
-    <button data-tab="roster"><span class="ti">👥</span>Teams</button>
+  <nav class="tabs" id="tabs" role="tablist" aria-label="Main sections">
+    <button data-tab="games" role="tab" aria-selected="true" aria-controls="view" id="tab-games"><span class="ti" aria-hidden="true">⚾</span>Games</button>
+    <button data-tab="score" role="tab" aria-selected="false" aria-controls="view" id="tab-score"><span class="ti" aria-hidden="true">📖</span>Scorebook</button>
+    <button data-tab="stats" role="tab" aria-selected="false" aria-controls="view" id="tab-stats"><span class="ti" aria-hidden="true">📊</span>Stats</button>
+    <button data-tab="roster" role="tab" aria-selected="false" aria-controls="view" id="tab-roster"><span class="ti" aria-hidden="true">👥</span>Teams</button>
   </nav>
 
-  <main id="main"><div class="wrap" id="view"></div></main>
+  <main id="main"><div class="wrap" id="view" role="tabpanel" aria-labelledby="tab-games" tabindex="-1"></div></main>
 </div>
 
-<div class="scrim" id="scrim"><div class="sheet" id="sheet"></div></div>
-<div class="toast" id="toast"></div>
+<div class="scrim" id="scrim">
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" tabindex="-1"></div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+<div class="sr-only" id="liveRegion" role="status" aria-live="assertive" aria-atomic="true"></div>
 
 <script>
 "use strict";
 /* ============================================================
-   Church Softball League Scorebook  —  single-file, offline-first
-   Data lives in localStorage. Stats roll up automatically:
-   plate appearances -> game -> season -> career.
+   Church Softball League Scorebook  —  single file, no build step
+   Local cache: IndexedDB.  Shared copy: Firestore.
+   Stats roll up: plate appearance -> game -> season -> career.
 ============================================================ */
 
-/* ---------- Result definitions (slow-pitch softball) ---------- */
+/* ---------- Result definitions (slow-pitch softball) ----------
+   `out` is the number of outs charged to the BATTER. Runners retired
+   on the same play are recorded separately in pa.outsOnBases, so a
+   double play correctly produces two outs.                        */
 const RESULTS = {
-  '1B':{lbl:'1B', ab:1, hit:1, bases:1, tb:1, out:0, kind:'hit'},
-  '2B':{lbl:'2B', ab:1, hit:1, bases:2, tb:2, out:0, kind:'hit'},
-  '3B':{lbl:'3B', ab:1, hit:1, bases:3, tb:3, out:0, kind:'hit'},
-  'HR':{lbl:'HR', ab:1, hit:1, bases:4, tb:4, out:0, kind:'hit', autoScore:1},
-  'BB':{lbl:'BB', ab:0, bb:1, bases:1, out:0, kind:'on'},
-  'HBP':{lbl:'HP',ab:0, hbp:1, bases:1, out:0, kind:'on'},
-  'ROE':{lbl:'E', ab:1, bases:1, out:0, kind:'on'},      // reached on error
-  'FC':{lbl:'FC', ab:1, bases:1, out:0, kind:'on'},      // fielder's choice
-  'SAC':{lbl:'SAC',ab:0, sac:1, bases:0, out:1, kind:'out'},
-  'SF':{lbl:'SF', ab:0, sf:1, bases:0, out:1, kind:'out'},
-  'K':{lbl:'K',  ab:1, k:1, bases:0, out:1, kind:'out'},
-  'F':{lbl:'F',  ab:1, bases:0, out:1, kind:'out'},      // flyout
-  'G':{lbl:'G',  ab:1, bases:0, out:1, kind:'out'},      // groundout
-  'L':{lbl:'L',  ab:1, bases:0, out:1, kind:'out'},      // lineout
-  'P':{lbl:'P',  ab:1, bases:0, out:1, kind:'out'},      // popout
-  'DP':{lbl:'DP',ab:1, bases:0, out:1, kind:'out'}       // hit into DP (counts batter out)
+  '1B':{lbl:'1B', ab:1, hit:1, bases:1, tb:1, out:0, kind:'hit', name:'Single'},
+  '2B':{lbl:'2B', ab:1, hit:1, bases:2, tb:2, out:0, kind:'hit', name:'Double'},
+  '3B':{lbl:'3B', ab:1, hit:1, bases:3, tb:3, out:0, kind:'hit', name:'Triple'},
+  'HR':{lbl:'HR', ab:1, hit:1, bases:4, tb:4, out:0, kind:'hit', autoScore:1, name:'Home run'},
+  'BB':{lbl:'BB', ab:0, bb:1, bases:1, out:0, kind:'on',  name:'Walk'},
+  'HBP':{lbl:'HP',ab:0, hbp:1, bases:1, out:0, kind:'on', name:'Hit by pitch'},
+  'ROE':{lbl:'E', ab:1, bases:1, out:0, kind:'on', err:1, name:'Reached on error'},
+  'FC':{lbl:'FC', ab:1, bases:1, out:0, kind:'on',  name:"Fielder's choice"},
+  'SAC':{lbl:'SAC',ab:0, sac:1, bases:0, out:1, kind:'out', name:'Sacrifice bunt'},
+  'SF':{lbl:'SF', ab:0, sf:1, bases:0, out:1, kind:'out', name:'Sacrifice fly'},
+  'K':{lbl:'K',  ab:1, k:1, bases:0, out:1, kind:'out', name:'Strikeout'},
+  'F':{lbl:'F',  ab:1, bases:0, out:1, kind:'out', name:'Flyout'},
+  'G':{lbl:'G',  ab:1, bases:0, out:1, kind:'out', name:'Groundout'},
+  'L':{lbl:'L',  ab:1, bases:0, out:1, kind:'out', name:'Lineout'},
+  'P':{lbl:'P',  ab:1, bases:0, out:1, kind:'out', name:'Popout'},
+  'DP':{lbl:'DP',ab:1, bases:0, out:1, kind:'out', dp:1, name:'Into double play'}
 };
 const RESULT_GROUPS = {
   hits:['1B','2B','3B','HR'],
@@ -334,11 +411,9 @@ const NOTATION_CHIPS = ['F7','F8','F9','P3','P4','P6','6-3','4-3','5-3','U3','3U
 
 /* ============================================================
    FIREBASE  —  paste your web-app config between the braces below.
-   Get it from: Firebase console → Project settings → "Your apps"
-   → Web app → SDK setup & configuration → "Config".
-   Leave it empty to run fully offline (data stays on this device).
-   Then in Settings set a "League code" — every device using the
-   same code shares the same scorebook in real time.
+   Firebase console → Project settings → "Your apps" → Web app
+   → SDK setup & configuration → "Config".
+   Leave it empty to keep everything on this device only.
 ============================================================ */
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyBX4URdZFeB65qWuLMwhWTlvUF9ATGNahY",
@@ -350,39 +425,125 @@ const FIREBASE_CONFIG = {
 };
 
 /* ---------- State ---------- */
-const KEY='softball_scorebook_v1';
+const KEY='softball_scorebook_v1';          // same cache key: v1 data is migrated in place
+const ACTIVE_KEY='softball_active_game';    // which game THIS device has open — never synced
+const ROLE_KEY='softball_keeper_role';      // which book THIS device keeps — never synced
+const SCHEMA=2;
 const THIS_YEAR=new Date().getFullYear();
-const DEFAULT_LEAGUE_CODE='church-softball-main';   // fixed shared doc — sync just works, no setup
+const DEFAULT_LEAGUE_CODE='church-softball-main';
+const DEFAULT_DETAIL_KEEP=24;               // games that keep full play-by-play
 const syncCode = () => (DB.meta.leagueCode && DB.meta.leagueCode.trim()) || DEFAULT_LEAGUE_CODE;
-let DB = blankDB();   // real data loads asynchronously from IndexedDB at boot (see bottom)
-let ui = { tab:'games', gameId:null, scoreSide:'away', book:'home', statScope:'career', statTeam:'all', statSort:{col:'avg',dir:-1}, statView:'batting' };
+let DB = blankDB();
+let ui = { tab:'games', gameId:null, scoreSide:'away', book:'home',
+           statScope:'career', statTeam:'all', statSort:{col:'avg',dir:-1}, statView:'batting' };
 
 function blankDB(){
-  return { meta:{league:'Softball League', name:'League Scorebook', season:THIS_YEAR, leagueCode:'', activeGameId:null}, teams:[], players:[], games:[] };
+  return { meta:{ league:'Softball League', name:'League Scorebook', season:THIS_YEAR,
+                  leagueCode:'', schema:SCHEMA, detailKeep:DEFAULT_DETAIL_KEEP },
+           teams:[], players:[], games:[] };
 }
+
+/* ---------- Local date helpers (never use toISOString for a calendar day) ---------- */
+function todayStr(d){
+  d=d||new Date();
+  const p=n=>String(n).padStart(2,'0');
+  return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());
+}
+function parseDateLocal(s){
+  const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s||''));
+  if(!m) return null;
+  return new Date(+m[1], +m[2]-1, +m[3]);       // local midnight, no UTC shift
+}
+
+/* ---------- Plate-appearance keys ----------
+   'side|playerId|inning|seq'  — seq lets a batter come up more than
+   once in the same inning, which happens constantly in slow-pitch.  */
+function paKey(side,pid,inn,seq){ return side+'|'+pid+'|'+inn+'|'+(seq||0); }
+function parseKey(k){
+  const p=String(k).split('|');
+  return { side:p[0], pid:p[1], inn:parseInt(p[2],10)||0, seq:parseInt(p[3],10)||0 };
+}
+/* Firestore field paths can't contain . $ [ ] # / — our ids never do, but check anyway. */
+function keySafe(k){ return !/[.$\[\]#\/]/.test(k); }
+
+function blankPA(){
+  return { result:null, bases:0, scored:false, rbi:0, rbiManual:false,
+           notation:'', ord:0, scoredBy:[], outsOnBases:[] };
+}
+function normalizePA(pa,ord){
+  pa.bases=pa.bases||0;
+  pa.scored=!!pa.scored;
+  pa.rbi=pa.rbi||0;
+  pa.rbiManual=!!pa.rbiManual;
+  pa.notation=pa.notation||'';
+  pa.scoredBy=Array.isArray(pa.scoredBy)?pa.scoredBy:[];
+  pa.outsOnBases=Array.isArray(pa.outsOnBases)?pa.outsOnBases:[];
+  if(typeof pa.ord!=='number') pa.ord=ord||0;
+  return pa;
+}
+
 function migrate(d){
-  d.teams=d.teams||[]; d.players=d.players||[]; d.games=d.games||[];
+  if(!d || typeof d!=='object') return blankDB();
+  d.teams=Array.isArray(d.teams)?d.teams:[];
+  d.players=Array.isArray(d.players)?d.players:[];
+  d.games=Array.isArray(d.games)?d.games:[];
   d.meta=d.meta||{};
   d.meta.league=d.meta.league||'Softball League';
   d.meta.name=d.meta.name||'League Scorebook';
   if(d.meta.season==null){ const ys=d.games.map(g=>g.year).filter(Boolean); d.meta.season=ys.length?Math.max(...ys):THIS_YEAR; }
   d.meta.leagueCode=d.meta.leagueCode||'';
-  if(d.meta.activeGameId===undefined) d.meta.activeGameId=null;
-  // ensure every game has two scorebooks (away keeper + home keeper)
+  if(typeof d.meta.detailKeep!=='number' || d.meta.detailKeep<1) d.meta.detailKeep=DEFAULT_DETAIL_KEEP;
+  delete d.meta.activeGameId;                 // now device-local, see ACTIVE_KEY
+
+  d.teams.forEach(t=>{ t.roster=Array.isArray(t.roster)?t.roster:[]; });
+
   d.games.forEach(g=>{
     g.lineups=g.lineups||{away:[],home:[]};
-    if(!g.books){
+    g.lineups.away=Array.isArray(g.lineups.away)?g.lineups.away:[];
+    g.lineups.home=Array.isArray(g.lineups.home)?g.lineups.home:[];
+    g.pitchers=g.pitchers||{away:null,home:null};
+    g.archived=!!g.archived;
+    g.box=g.box||null;
+    if(!g.books){                              // very old single-book games
       const src=g.pa||{};
       g.books={ away:{pa:JSON.parse(JSON.stringify(src))}, home:{pa:JSON.parse(JSON.stringify(src))} };
       delete g.pa;
     }
-    g.books.away=g.books.away||{pa:{}}; g.books.home=g.books.home||{pa:{}};
-    g.books.away.pa=g.books.away.pa||{}; g.books.home.pa=g.books.home.pa||{};
+    ['away','home'].forEach(bk=>{
+      g.books[bk]=g.books[bk]||{pa:{}};
+      g.books[bk].pa=g.books[bk].pa||{};
+      const pm=g.books[bk].pa;
+      // v1 keys were 'side|pid|inn' — give them a seq of 0.
+      Object.keys(pm).forEach(k=>{
+        if(String(k).split('|').length===3){
+          const v=pm[k]; delete pm[k]; pm[k+'|0']=v;
+        }
+      });
+      // Give every PA a real within-inning sequence number. Legacy rows get
+      // one derived from the batting order, which is the best guess available.
+      ['away','home'].forEach(side=>{
+        const byInn={};
+        Object.keys(pm).forEach(k=>{
+          const q=parseKey(k);
+          if(q.side!==side) return;
+          (byInn[q.inn]=byInn[q.inn]||[]).push({k,q});
+        });
+        Object.keys(byInn).forEach(inn=>{
+          const L=g.lineups[side];
+          byInn[inn].sort((a,b)=>{
+            const ai=L.indexOf(a.q.pid), bi=L.indexOf(b.q.pid);
+            return (a.q.seq-b.q.seq) || ((ai<0?999:ai)-(bi<0?999:bi));
+          });
+          byInn[inn].forEach((row,i)=> normalizePA(pm[row.k], i));
+        });
+      });
+    });
   });
+  d.meta.schema=SCHEMA;
   return d;
 }
 
-/* ---------- Local cache: IndexedDB (big quota) with localStorage fallback ---------- */
+/* ---------- Local cache: IndexedDB, with localStorage as a fallback ---------- */
 const IDB_NAME='scorebook_idb', IDB_STORE='kv';
 function idbOpen(){
   return new Promise((res,rej)=>{
@@ -394,149 +555,436 @@ function idbOpen(){
 function idbGet(k){ return idbOpen().then(db=>new Promise((res,rej)=>{ const t=db.transaction(IDB_STORE,'readonly').objectStore(IDB_STORE).get(k); t.onsuccess=()=>res(t.result); t.onerror=()=>rej(t.error); })); }
 function idbSet(k,v){ return idbOpen().then(db=>new Promise((res,rej)=>{ const tx=db.transaction(IDB_STORE,'readwrite'); tx.objectStore(IDB_STORE).put(v,k); tx.oncomplete=()=>res(); tx.onerror=()=>rej(tx.error); })); }
 
-let lsOk=true;            // becomes false once localStorage is full, so we stop retrying it
+let lsOk=true, saveTimer=null;
 async function loadLocalAsync(){
   try{ const v=await idbGet(KEY); if(v) return migrate(typeof v==='string'?JSON.parse(v):v); }catch(e){ console.warn('[idb get]',e); }
-  // one-time migration of data saved by the older localStorage version
-  try{ const r=localStorage.getItem(KEY); if(r){ const d=migrate(JSON.parse(r)); idbSet(KEY, JSON.stringify(d)).catch(()=>{}); return d; } }catch(e){}
+  try{ const r=localStorage.getItem(KEY); if(r) return migrate(JSON.parse(r)); }catch(e){}
   return blankDB();
 }
 function saveLocal(){
-  const s=JSON.stringify(DB);
-  idbSet(KEY, s).catch(e=>console.warn('[idb set]',e));   // primary cache — large quota
-  if(lsOk){ try{ localStorage.setItem(KEY, s); }catch(e){ lsOk=false; } } // best-effort mirror; quietly stop if full
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(()=>{
+    const s=JSON.stringify(DB);
+    idbSet(KEY, s).catch(e=>console.warn('[idb set]',e));
+    if(lsOk){ try{ localStorage.setItem(KEY, s); }catch(e){ lsOk=false; } }
+  },120);
 }
-function save(){ saveLocal(); if(cloud.on && !cloud.applyingRemote) pushCloud(); }
-const uid = p => (p||'id')+Math.random().toString(36).slice(2,9);
+const uid = p => (p||'id')+Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-3);
 const curSeason = () => DB.meta.season || THIS_YEAR;
+function activeGameId(){ try{ return localStorage.getItem(ACTIVE_KEY)||null; }catch(e){ return null; } }
+function setActiveGameId(id){ try{ id?localStorage.setItem(ACTIVE_KEY,id):localStorage.removeItem(ACTIVE_KEY); }catch(e){} }
+/* This phone belongs to one keeper. Remembering which book they keep is
+   what stops both of them from typing into the same one by accident. */
+function keeperRole(){ try{ const r=localStorage.getItem(ROLE_KEY); return r==='away'||r==='home'?r:null; }catch(e){ return null; } }
+function setKeeperRole(r){ try{ localStorage.setItem(ROLE_KEY,r); }catch(e){} }
 
-/* ---------- Cloud sync (Firebase Firestore, optional) ---------- */
-let cloud = { on:false, ready:false, db:null, fs:null, code:null, writer:uid('w'),
-              applyingRemote:false, timer:null, status:'off',
-              hydrated:false,        // true once we've seen what's in the cloud
-              remoteWeight:0 };      // how much data the cloud currently holds
+/* Bumped on every mutation so cached stat rollups know to recompute. */
+let dbRev=0;
+function touch(){ dbRev++; statCache={}; }
+
+/* ---------- Undo ---------- */
+let undoStack=[];
+function snapshotUndo(label){
+  undoStack.push({label, data:JSON.stringify(DB)});
+  if(undoStack.length>8) undoStack.shift();
+}
+function undoLast(){
+  const s=undoStack.pop(); if(!s) return;
+  DB=migrate(JSON.parse(s.data));
+  touch(); saveLocal(); pushEverything();
+  render(); toast('Undid: '+s.label);
+}
+
+/* ============================================================
+   CLOUD SYNC
+   v1 stored the whole database as one JSON string in one document,
+   so whichever keeper saved last wiped the other one's book, and the
+   document marched toward Firestore's 1 MiB ceiling.
+   v2 keeps league info in the parent document and gives every game
+   its own document, writing individual plate appearances by field
+   path. The away keeper only ever touches books.away.*, the home
+   keeper only books.home.* — so their writes can't collide.
+============================================================ */
+let cloud = { on:false, ready:false, mode:'off', db:null, fs:null, code:null,
+              writer:uid('w'), status:'off', hydrated:false, metaTimer:null,
+              gameTimers:{}, pendingGame:{}, unsub:[], lastError:'' };
+
 function cloudConfigured(){ return !!(FIREBASE_CONFIG && FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId); }
-function cloudStatus(s){ cloud.status=s; const el=$('#cloudStatus'); if(el) el.textContent=s; }
-// a rough measure of "how much is in here" — used to protect against blank overwrites
+function cloudStatus(s,kind){
+  cloud.status=s;
+  const el=$('#cloudStatus'); if(el) el.textContent=s;
+  const dot=$('#syncDot');
+  if(dot){
+    dot.className='syncdot'+(kind?' '+kind:'');
+    dot.setAttribute('aria-label','Sync status: '+s);
+    dot.title='Sync: '+s;
+  }
+}
 function dataWeight(d){
   if(!d) return 0;
   let w=(d.teams?d.teams.length:0)+(d.players?d.players.length:0)+(d.games?d.games.length:0);
   (d.games||[]).forEach(g=>{
-    if(g.pa) w+=Object.keys(g.pa).length;                 // legacy single-book games
     if(g.books){ ['away','home'].forEach(bk=>{ w+=Object.keys((g.books[bk]||{}).pa||{}).length; }); }
   });
   return w;
 }
+
+/* --- shapes written to Firestore --- */
+function metaDocPayload(){
+  return { kind:'league-v2', schema:SCHEMA,
+           meta:JSON.parse(JSON.stringify(DB.meta)),
+           teams:JSON.parse(JSON.stringify(DB.teams)),
+           players:JSON.parse(JSON.stringify(DB.players)),
+           writer:cloud.writer, updated:Date.now() };
+}
+function gameDocPayload(g){
+  const o=JSON.parse(JSON.stringify(g));
+  delete o.id;
+  o.writer=cloud.writer; o.updated=Date.now();
+  return o;
+}
+function gameFromDoc(id,data){
+  const g=JSON.parse(JSON.stringify(data||{}));
+  delete g.writer; delete g.updated;
+  g.id=id;
+  return g;
+}
+
 async function initCloud(){
-  if(!cloudConfigured()){ cloudStatus('No config'); return; }
+  cloud.unsub.forEach(f=>{ try{f();}catch(e){} });
+  cloud.unsub=[];
+  if(!cloudConfigured()){ cloud.mode='off'; cloudStatus('Device only','warn'); return; }
   const code=syncCode();
   cloud.hydrated=false;
-  cloudStatus('Connecting…');
+  cloudStatus('Connecting…','warn');
   try{
-    const appMod  = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js');
-    const fsMod   = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js');
+    const appMod = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js');
+    const fsMod  = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js');
     const app = appMod.getApps && appMod.getApps().length ? appMod.getApp() : appMod.initializeApp(FIREBASE_CONFIG);
     const db = fsMod.getFirestore(app);
-    cloud.fs=fsMod; cloud.db=db; cloud.code=code; cloud.on=true; cloud.ready=true;
-    const ref = fsMod.doc(db,'scorebooks',code);
-    fsMod.onSnapshot(ref, snap=>{ handleSnapshot(snap.data(), snap.metadata.hasPendingWrites); },
-      err=>{ cloudStatus('Sync error'); console.warn('[cloud]',err); });
-    cloudStatus('Connected ✓');
+    cloud.fs=fsMod; cloud.db=db; cloud.code=code; cloud.on=true; cloud.ready=true; cloud.mode='v2';
+
+    const metaRef = fsMod.doc(db,'scorebooks',code);
+    const gamesCol= fsMod.collection(db,'scorebooks',code,'games');
+
+    cloud.unsub.push(fsMod.onSnapshot(metaRef,
+      snap=>handleMetaSnapshot(snap.data(), snap.metadata.hasPendingWrites),
+      err=>cloudError('league',err)));
+
+    cloud.unsub.push(fsMod.onSnapshot(gamesCol,
+      snap=>handleGamesSnapshot(snap),
+      err=>cloudError('games',err)));
+
+    cloudStatus('Connected','ok');
   }catch(e){
-    cloud.on=false;
-    const reason=(e && (e.code || e.message)) ? String(e.code||e.message) : 'unknown error';
-    cloudStatus('Connect failed: '+reason);
+    cloud.on=false; cloud.mode='off';
+    cloud.lastError=(e && (e.code||e.message)) ? String(e.code||e.message) : 'unknown error';
+    cloudStatus('Offline — saved on this device','err');
     console.warn('[cloud]',e);
   }
 }
-// Decide what to do with a cloud snapshot. Returns an action label (handy for tests).
-function handleSnapshot(data, hasPendingWrites){
-  // (1) Cloud has nothing yet.
-  if(!data || !data.payload){
-    cloud.remoteWeight=0; cloud.hydrated=true;
-    if(dataWeight(DB)>0){ pushCloud(); return 'seed'; }
-    cloudStatus('Connected ✓'); return 'empty-wait';
-  }
-  // (2) Our own write echoing back — don't re-apply, just note the cloud weight.
-  if(hasPendingWrites || data.writer===cloud.writer){
-    cloud.hydrated=true; cloud.remoteWeight=dataWeight(DB);
-    return 'self-echo';
-  }
-  // (3) A real update from the cloud / another device.
-  try{
-    const remote=migrate(JSON.parse(data.payload));
-    const rw=dataWeight(remote), lw=dataWeight(DB);
-    // PROTECTION: never accept a blank cloud over a device that has data.
-    if(rw===0 && lw>0){
-      cloud.hydrated=true; cloudStatus('Protected — restored from this device');
-      pushCloud(); return 'protect-restore';
+function cloudError(where,err){
+  const code=(err&&err.code)||'';
+  cloud.lastError=where+': '+(code||err);
+  if(code==='permission-denied'){
+    cloudStatus('Sync blocked by rules','err');
+    if(!cloud._rulesWarned){
+      cloud._rulesWarned=true;
+      toast('Cloud rules block '+where+' — see Settings', 'Details', showRulesHelp);
     }
-    cloud.applyingRemote=true;
-    DB=remote; saveLocal(); render();
-    cloud.remoteWeight=rw; cloud.hydrated=true; cloudStatus('Synced ✓');
-    return 'adopt';
-  }catch(e){ cloud.hydrated=true; console.warn('[cloud] parse',e); return 'parse-error'; }
-  finally{ cloud.applyingRemote=false; }
-}
-function pushCloud(){
-  if(!cloud.on || !cloud.ready) return;
-  if(!cloud.hydrated) return;                            // never write before we've seen the cloud
-  // HARD GUARD: a device with no data must never overwrite a cloud that has data.
-  if(dataWeight(DB)===0 && cloud.remoteWeight>0){
-    cloudStatus('Empty here — cloud left untouched');
-    return;
+  }else{
+    cloudStatus('Sync problem — still saving here','err');
   }
-  clearTimeout(cloud.timer);
-  cloud.timer=setTimeout(async ()=>{
-    try{
-      const ref=cloud.fs.doc(cloud.db,'scorebooks',cloud.code);
-      await cloud.fs.setDoc(ref,{ payload:JSON.stringify(DB), writer:cloud.writer, updated:Date.now() });
-      cloud.remoteWeight=dataWeight(DB);
-      cloudStatus('Saved to cloud ✓');
-    }catch(e){ cloudStatus('Cloud write failed'); console.warn('[cloud]',e); }
-  },600);
+  console.warn('[cloud '+where+']',err);
 }
+
+/* League info (teams, players, season). Low contention: last write wins. */
+function handleMetaSnapshot(data, pending){
+  if(!data){
+    cloud.hydrated=true;
+    if(dataWeight(DB)>0) pushMeta();
+    else cloudStatus('Connected','ok');
+    return 'seed';
+  }
+  if(data.kind!=='league-v2'){
+    // A v1 document. Import it once, then start writing the v2 layout.
+    // The original `payload` field is left exactly where it is, as a backup.
+    return adoptLegacy(data);
+  }
+  if(pending || data.writer===cloud.writer){ cloud.hydrated=true; return 'self-echo'; }
+  if(!data.teams && !data.players){ cloud.hydrated=true; return 'ignore-blank'; }
+  DB.meta=Object.assign({},DB.meta,data.meta||{});
+  delete DB.meta.activeGameId;
+  DB.teams=data.teams||[];
+  DB.players=data.players||[];
+  cloud.hydrated=true;
+  touch(); saveLocal(); render(); cloudStatus('Synced','ok');
+  return 'adopt';
+}
+
+/* One document per game. Each keeper writes only their own book, so a
+   remote update can be adopted wholesale without losing local work. */
+function handleGamesSnapshot(snap){
+  let changed=false, newDiscrepancy=false;
+  const openId=activeGameId();
+  const beforeDiffs = (()=>{ const g=game(openId); return g?bookDiffs(g).length:0; })();
+
+  snap.docChanges().forEach(ch=>{
+    const id=ch.doc.id;
+    if(ch.type==='removed'){
+      if(DB.games.some(g=>g.id===id)){ DB.games=DB.games.filter(g=>g.id!==id); changed=true; }
+      return;
+    }
+    if(ch.doc.metadata.hasPendingWrites) return;      // our own write echoing back
+    const data=ch.doc.data();
+    if(data && data.writer===cloud.writer) return;
+    const incoming=migrateGame(gameFromDoc(id,data));
+    const idx=DB.games.findIndex(g=>g.id===id);
+    if(idx<0){ DB.games.push(incoming); changed=true; }
+    else if(JSON.stringify(DB.games[idx])!==JSON.stringify(incoming)){ DB.games[idx]=incoming; changed=true; }
+  });
+
+  if(!changed){ cloud.hydrated=true; return; }
+  const g=game(openId);
+  if(g && bookDiffs(g).length>beforeDiffs) newDiscrepancy=true;
+  cloud.hydrated=true;
+  touch(); saveLocal(); render(); cloudStatus('Synced','ok');
+
+  if(newDiscrepancy && ui.tab==='score'){
+    announce('The other scorebook disagrees with yours.');
+    toast('⚠ The books just disagreed', 'Compare', ()=>openReconcile());
+  }
+}
+function migrateGame(g){ const d={meta:{},teams:[],players:[],games:[g]}; return migrate(d).games[0]; }
+
+/* --- writes --- */
+function pushMeta(){
+  if(!cloudWritable()) return;
+  clearTimeout(cloud.metaTimer);
+  cloud.metaTimer=setTimeout(async ()=>{
+    try{
+      if(cloud.mode==='legacy'){ await pushLegacyBlob(); return; }
+      const ref=cloud.fs.doc(cloud.db,'scorebooks',cloud.code);
+      await cloud.fs.setDoc(ref, metaDocPayload(), {merge:true});
+      cloudStatus('Saved','ok');
+    }catch(e){ cloudError('league-write',e); }
+  },500);
+}
+function pushGame(gid){
+  if(!cloudWritable()) return;
+  const g=game(gid); if(!g) return;
+  if(cloud.mode==='legacy'){ pushLegacyBlob(); return; }
+  clearTimeout(cloud.gameTimers[gid]);
+  cloud.gameTimers[gid]=setTimeout(async ()=>{
+    try{
+      const cur=game(gid); if(!cur) return;
+      const ref=cloud.fs.doc(cloud.db,'scorebooks',cloud.code,'games',gid);
+      await cloud.fs.setDoc(ref, gameDocPayload(cur), {merge:true});
+      cloudStatus('Saved','ok');
+    }catch(e){ cloudError('game-write',e); }
+  },400);
+}
+/* A single plate appearance — the write that has to be collision-proof.
+   Only the field for this one box in this one keeper's book is touched. */
+async function pushPA(gid, book, key, pa){
+  if(!cloudWritable()) return;
+  if(cloud.mode==='legacy'){ pushLegacyBlob(); return; }
+  if(!keySafe(key)){ pushGame(gid); return; }
+  try{
+    const ref=cloud.fs.doc(cloud.db,'scorebooks',cloud.code,'games',gid);
+    const path='books.'+book+'.pa.'+key;
+    await cloud.fs.updateDoc(ref, { [path]: pa===null? cloud.fs.deleteField() : pa,
+                                    updated:Date.now(), writer:cloud.writer });
+    cloudStatus('Saved','ok');
+  }catch(e){
+    if(e && e.code==='not-found'){ pushGame(gid); return; }   // game doc not created yet
+    cloudError('play-write',e);
+  }
+}
+async function deleteGameCloud(gid){
+  if(!cloudWritable()) return;
+  if(cloud.mode==='legacy'){ pushLegacyBlob(); return; }
+  try{ await cloud.fs.deleteDoc(cloud.fs.doc(cloud.db,'scorebooks',cloud.code,'games',gid)); }
+  catch(e){ cloudError('game-delete',e); }
+}
+function pushEverything(){
+  if(!cloudWritable()) return;
+  pushMeta();
+  DB.games.forEach(g=>pushGame(g.id));
+}
+function cloudWritable(){ return cloud.on && cloud.ready && cloud.hydrated; }
+
+/* --- v1 document: import once, keep the original as a backup --- */
+async function adoptLegacy(data){
+  try{
+    if(data.payload){
+      const remote=migrate(JSON.parse(data.payload));
+      if(dataWeight(remote) > dataWeight(DB)){
+        DB=remote; touch(); saveLocal(); render();
+      }
+    }
+    cloud.hydrated=true;
+    cloudStatus('Upgrading cloud copy…','warn');
+    // Write the v2 layout. `payload` is deliberately left untouched.
+    await cloud.fs.setDoc(cloud.fs.doc(cloud.db,'scorebooks',cloud.code),
+      Object.assign(metaDocPayload(), {legacyFrozenAt:Date.now()}), {merge:true});
+    for(const g of DB.games){
+      await cloud.fs.setDoc(cloud.fs.doc(cloud.db,'scorebooks',cloud.code,'games',g.id),
+        gameDocPayload(g), {merge:true});
+    }
+    cloudStatus('Synced','ok');
+    toast('Cloud copy upgraded — the old one is kept as a backup');
+    return 'upgraded';
+  }catch(e){
+    if(e && e.code==='permission-denied'){
+      cloud.mode='legacy'; cloud.hydrated=true;
+      cloudStatus('Sync blocked by rules','err');
+      toast('Cloud rules need updating', 'Details', showRulesHelp);
+      return 'legacy-fallback';
+    }
+    cloudError('upgrade',e);
+    return 'upgrade-error';
+  }
+}
+async function pushLegacyBlob(){
+  try{
+    const ref=cloud.fs.doc(cloud.db,'scorebooks',cloud.code);
+    await cloud.fs.setDoc(ref,{ payload:JSON.stringify(DB), writer:cloud.writer, updated:Date.now() },{merge:true});
+    cloudStatus('Saved (old format)','warn');
+  }catch(e){ cloudError('legacy-write',e); }
+}
+function showRulesHelp(){
+  openSheet('Cloud rules', `<div class="sh-sub">Firestore is refusing writes. Paste these rules in the Firebase console under Firestore → Rules.</div>
+    <pre class="share">rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    match /scorebooks/{code} {
+      allow read, write: if true;
+      match /games/{gameId} {
+        allow read, write: if true;
+      }
+    }
+  }
+}</pre>
+    <div class="hint"><b>These rules let anyone read and write your league.</b> That matches how the app works today, since there are no accounts. Keep the league code private.</div>
+    <div class="hint" style="margin-top:8px">Last error: <span class="mono">${esc(cloud.lastError||'none')}</span></div>
+    <div class="sheet-actions"><button class="btn block" onclick="closeSheet()">Close</button></div>`);
+}
+
+/* ---------- save entry points ---------- */
+function save(){ touch(); saveLocal(); pushMeta(); }                       // league-level change
+function saveGame(gid){ touch(); saveLocal(); pushGame(gid); }             // whole game changed
+function savePAOnly(gid,book,key,pa){ touch(); saveLocal(); pushPA(gid,book,key,pa); }
 
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
 const team = id => DB.teams.find(t=>t.id===id);
 const player = id => DB.players.find(p=>p.id===id);
 const game = id => DB.games.find(g=>g.id===id);
-/* ---- two independent scorebooks per game: the away keeper's and the home keeper's ---- */
+const pname = id => (player(id)||{}).name || '—';
 const BOOKS=['away','home'];
 const BOOK_LABEL={away:'Away keeper', home:'Home keeper'};
+
 function gpa(g, book){ if(!g||!g.books) return {}; const b=g.books[book]; return (b&&b.pa)||{}; }
 function paCount(g, book){ return Object.keys(gpa(g,book)).length; }
 function primaryBook(g){ return paCount(g,'home')>=paCount(g,'away') ? 'home' : 'away'; }
 function bothBooksActive(g){ return paCount(g,'home')>0 && paCount(g,'away')>0; }
+function hasDetail(g){ return !g.archived && !!g.books; }
 function esc(s){return (s==null?'':String(s)).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function initials(n){ if(!n) return '?'; const p=n.trim().split(/\s+/); return ((p[0]||'')[0]||'')+((p[1]||'')[0]||''); }
-function fmt3(x){ if(!isFinite(x)) return '.000'; return (x>=1? x.toFixed(3): x.toFixed(3).replace(/^0/,'')); }
-function years(){ const ys=[...new Set(DB.games.map(g=>g.year))].sort((a,b)=>b-a); return ys; }
-let toastT;
-function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('show'),1900); }
+function fmt3(x){ if(!isFinite(x)) return '.000'; return (Math.abs(x)>=1? x.toFixed(3): x.toFixed(3).replace(/^(-?)0/,'$1')); }
+function years(){ return [...new Set(DB.games.map(g=>g.year))].filter(Boolean).sort((a,b)=>b-a); }
+function ORD_INN(n){ const s=['th','st','nd','rd'], v=n%100; return n+(s[(v-20)%10]||s[v]||s[0]); }
+const ORD=n=>({1:'1st',2:'2nd',3:'3rd',4:'home'}[n]||n+'');
 
-/* ---------- Sheet ---------- */
-function openSheet(html){ $('#sheet').innerHTML='<div class="grip"></div>'+html; $('#scrim').classList.add('open'); }
-function closeSheet(){ $('#scrim').classList.remove('open'); }
+let toastT;
+function toast(msg, actionLabel, actionFn){
+  const t=$('#toast');
+  t.innerHTML='<span></span>';
+  t.firstChild.textContent=msg;
+  if(actionLabel && actionFn){
+    const b=document.createElement('button');
+    b.textContent=actionLabel;
+    b.onclick=()=>{ t.classList.remove('show'); actionFn(); };
+    t.appendChild(b);
+  }
+  t.classList.add('show'); clearTimeout(toastT);
+  toastT=setTimeout(()=>t.classList.remove('show'), actionLabel?6000:1900);
+}
+function announce(msg){ const r=$('#liveRegion'); if(r){ r.textContent=''; setTimeout(()=>{r.textContent=msg;},50); } }
+
+/* ---------- Accessible bottom sheet ---------- */
+let lastFocused=null;
+function focusables(root){
+  return [...root.querySelectorAll('button,[href],input,select,textarea,[tabindex]:not([tabindex="-1"])')]
+    .filter(el=>!el.disabled && el.offsetParent!==null);
+}
+function openSheet(title, html){
+  if(!$('#scrim').classList.contains('open')) lastFocused=document.activeElement;
+  $('#sheet').innerHTML='<div class="grip" aria-hidden="true"></div>'
+    +'<h2 id="sheetTitle">'+esc(title)+'</h2>'+html;
+  $('#scrim').classList.add('open');
+  $('#app').setAttribute('aria-hidden','true');
+  const f=focusables($('#sheet'));
+  (f[0]||$('#sheet')).focus();
+}
+function closeSheet(){
+  if(!$('#scrim').classList.contains('open')) return;
+  $('#scrim').classList.remove('open');
+  $('#app').removeAttribute('aria-hidden');
+  if(lastFocused && document.contains(lastFocused)){ try{ lastFocused.focus(); }catch(e){} }
+  lastFocused=null;
+}
 $('#scrim').addEventListener('click',e=>{ if(e.target.id==='scrim') closeSheet(); });
+document.addEventListener('keydown',e=>{
+  if(!$('#scrim').classList.contains('open')) return;
+  if(e.key==='Escape'){ e.preventDefault(); closeSheet(); return; }
+  if(e.key!=='Tab') return;
+  const f=focusables($('#sheet')); if(!f.length) return;
+  const first=f[0], last=f[f.length-1];
+  if(e.shiftKey && document.activeElement===first){ e.preventDefault(); last.focus(); }
+  else if(!e.shiftKey && document.activeElement===last){ e.preventDefault(); first.focus(); }
+});
 
 /* ============================================================
-   ROUTER
+   ROUTER  (keeps your place in the page — see finding #10)
 ============================================================ */
-function render(){
+const SCROLLERS=['#main','#gridScroll','#statsScroll'];
+function render(opts){
+  opts=opts||{};
+  const keep={};
+  if(!opts.resetScroll) SCROLLERS.forEach(sel=>{ const el=$(sel); if(el) keep[sel]={t:el.scrollTop,l:el.scrollLeft}; });
+
   $('#leagueName').textContent = DB.meta.name||'League Scorebook';
-  $("#leagueSub").textContent = DB.meta.league||"Softball League";
-  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('active', b.dataset.tab===ui.tab));
+  $('#leagueSub').textContent = DB.meta.league||'Softball League';
+  document.querySelectorAll('#tabs button').forEach(b=>{
+    const on=b.dataset.tab===ui.tab;
+    b.setAttribute('aria-selected', on?'true':'false');
+  });
+  $('#view').setAttribute('aria-labelledby','tab-'+ui.tab);
+
   const v=$('#view');
   if(ui.tab==='games') v.innerHTML=viewGames();
   else if(ui.tab==='score') v.innerHTML=viewScore();
   else if(ui.tab==='stats') v.innerHTML=viewStats();
   else if(ui.tab==='roster') v.innerHTML=viewRoster();
-  $('#main').scrollTop=0;
+
+  if(opts.resetScroll){ $('#main').scrollTop=0; }
+  else SCROLLERS.forEach(sel=>{ const el=$(sel), s=keep[sel]; if(el&&s){ el.scrollTop=s.t; el.scrollLeft=s.l; } });
 }
 document.querySelectorAll('#tabs button').forEach(b=>{
-  b.addEventListener('click',()=>{ ui.tab=b.dataset.tab; render(); });
+  b.addEventListener('click',()=>{ ui.tab=b.dataset.tab; render({resetScroll:true}); });
+});
+/* arrow-key navigation between tabs, as a tablist should have */
+$('#tabs').addEventListener('keydown',e=>{
+  const keys=['ArrowLeft','ArrowRight','Home','End'];
+  if(!keys.includes(e.key)) return;
+  e.preventDefault();
+  const bs=[...document.querySelectorAll('#tabs button')];
+  const i=bs.indexOf(document.activeElement); if(i<0) return;
+  let j = e.key==='ArrowLeft'? i-1 : e.key==='ArrowRight'? i+1 : e.key==='Home'? 0 : bs.length-1;
+  j=(j+bs.length)%bs.length;
+  bs[j].focus(); bs[j].click();
 });
 
 /* ============================================================
@@ -546,19 +994,19 @@ function viewGames(){
   let h=`<div class="section-eyebrow">Schedule</div>`;
   h+=`<button class="btn block seam" onclick="newGameSheet()">＋ New Game</button>`;
   if(!DB.games.length){
-    h+=`<div class="empty"><div class="big">⚾</div>No games yet.<br>Create one to start keeping score.</div>`;
+    h+=`<div class="empty"><div class="big" aria-hidden="true">⚾</div>No games yet.<br>Create one to start keeping score.</div>`;
     if(!DB.teams.length) h+=`<div class="fab-note">Tip: add your teams &amp; players in the <b>Teams</b> tab first.</div>`;
     return h;
   }
 
-  // featured: the one game that's open on the scorecard, shown bigger
-  const ag=game(DB.meta.activeGameId);
+  const agId=activeGameId();
+  const ag=game(agId);
   if(ag){
     const aw=team(ag.away), hm=team(ag.home), s=gameScore(ag);
     const diff = bothBooksActive(ag) && bookDiffs(ag).length;
     h+=`<div class="section-eyebrow" style="margin-top:18px">On the scorecard</div>`;
-    h+=`<div class="card feat" onclick="openGame('${ag.id}')">
-      <div class="feat-status ${ag.final?'fin':''}">${esc(liveLabel(ag))}</div>
+    h+=`<div class="card feat">
+      <button class="feat-status ${ag.final?'fin':''}" style="width:100%;text-align:left" onclick="openGame('${ag.id}')">${esc(liveLabel(ag))} — resume scoring</button>
       <div class="feat-body">
         <div class="feat-team"><span class="ft-name">${esc(aw?aw.name:'Away')}</span><span class="ft-score mono">${s.away}</span></div>
         <div class="feat-team"><span class="ft-name">${esc(hm?hm.name:'Home')}</span><span class="ft-score mono">${s.home}</span></div>
@@ -566,31 +1014,34 @@ function viewGames(){
       <div class="feat-foot">
         <span class="tag">${esc(ag.date||'')}${ag.note?' · '+esc(ag.note):''}</span>
         ${diff?`<span class="diff-chip">⚠ books disagree</span>`:''}
-        <span class="grow"></span><span class="btn sm">Resume →</span>
+        <span class="grow"></span>
+        <button class="btn sm ghost" onclick="openBoxScore('${ag.id}')">Box score</button>
+        <button class="btn sm" onclick="openGame('${ag.id}')">Resume →</button>
       </div>
     </div>`;
   }
 
-  const rest=DB.games.filter(g=>g.id!==DB.meta.activeGameId);
+  const rest=DB.games.filter(g=>g.id!==agId);
   const byYear={};
   rest.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')).forEach(g=>{ (byYear[g.year]=byYear[g.year]||[]).push(g); });
   Object.keys(byYear).sort((a,b)=>b-a).forEach(y=>{
-    h+=`<div class="section-eyebrow" style="margin-top:16px">${y} Season</div><div class="card">`;
+    h+=`<div class="section-eyebrow" style="margin-top:16px">${esc(y)} Season</div><div class="card">`;
     byYear[y].forEach(g=>{
       const aw=team(g.away), hm=team(g.home), s=gameScore(g);
       const lbl=liveLabel(g);
       const col = g.final?'var(--seam)':(lbl==='Not started'?'var(--ink-soft)':'var(--field)');
       const diff = bothBooksActive(g) && bookDiffs(g).length;
-      h+=`<div class="list-item" onclick="openGame('${g.id}')">
+      h+=`<button class="list-item" onclick="openGame('${g.id}')">
         <div class="grow">
           <div style="font-size:15px;font-weight:600;letter-spacing:.02em">${esc(aw?aw.name:'Away')} <span class="muted">@</span> ${esc(hm?hm.name:'Home')}</div>
-          <div class="tag">${esc(g.date||'')}${g.note?' · '+esc(g.note):''}${diff?' · ⚠':''}</div>
+          <div class="tag">${esc(g.date||'')}${g.note?' · '+esc(g.note):''}${diff?' · ⚠ books disagree':''}
+            ${g.archived?'<span class="arch-chip">archived</span>':''}</div>
         </div>
         <div class="mono" style="text-align:right;font-size:15px;font-weight:700">
           ${s.away}<span class="muted">–</span>${s.home}
           <div class="tag" style="color:${col}">${esc(lbl)}</div>
         </div>
-      </div>`;
+      </button>`;
     });
     h+=`</div>`;
   });
@@ -599,17 +1050,15 @@ function viewGames(){
 
 function newGameSheet(){
   if(DB.teams.length<2){
-    openSheet(`<h2>Add teams first</h2><div class="sh-sub">You need at least two teams in your league before scheduling a game.</div>
-      <button class="btn block" onclick="closeSheet();ui.tab='roster';render()">Go to Teams</button>`);
+    openSheet('Add teams first',`<div class="sh-sub">You need at least two teams in your league before scheduling a game.</div>
+      <button class="btn block" onclick="closeSheet();ui.tab='roster';render({resetScroll:true})">Go to Teams</button>`);
     return;
   }
-  const opts=DB.teams.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('');
-  const today=new Date().toISOString().slice(0,10);
-  openSheet(`
-    <h2>New Game</h2><div class="sh-sub">Pick the two teams and the date.</div>
+  const opts=DB.teams.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('');
+  openSheet('New Game',`<div class="sh-sub">Pick the two teams and the date.</div>
     <label class="field"><span>Away team</span><select class="sel" id="ngAway">${opts}</select></label>
     <label class="field"><span>Home team</span><select class="sel" id="ngHome">${opts}</select></label>
-    <div class="row"><label class="field grow"><span>Date</span><input class="inp" type="date" id="ngDate" value="${today}"></label>
+    <div class="row"><label class="field grow"><span>Date</span><input class="inp" type="date" id="ngDate" value="${todayStr()}"></label>
     <label class="field" style="width:96px"><span>Season</span><input class="inp mono" id="ngYear" value="${curSeason()}"></label></div>
     <label class="field"><span>Note (optional)</span><input class="inp" id="ngNote" placeholder="Week 3, playoffs…"></label>
     <div class="sheet-actions"><button class="btn ghost grow" onclick="closeSheet()">Cancel</button>
@@ -618,7 +1067,9 @@ function newGameSheet(){
 }
 function makeGame(date, year, away, home, note){
   const g={ id:uid('g'), date, year:parseInt(year)||curSeason(), away, home, note:(note||'').trim(),
-            final:false, lineups:{away:[],home:[]}, books:{ away:{pa:{}}, home:{pa:{}} } };
+            final:false, archived:false, box:null,
+            lineups:{away:[],home:[]}, pitchers:{away:null,home:null},
+            books:{ away:{pa:{}}, home:{pa:{}} } };
   ['away','home'].forEach(side=>{ const t=team(g[side]); if(t) g.lineups[side]=t.roster.slice(); });
   DB.games.push(g);
   return g;
@@ -627,9 +1078,19 @@ function createGame(){
   const away=$('#ngAway').value, home=$('#ngHome').value;
   if(away===home){ toast('Pick two different teams'); return; }
   const g=makeGame($('#ngDate').value, $('#ngYear').value, away, home, $('#ngNote').value);
-  save(); closeSheet(); openGame(g.id);
+  saveGame(g.id); closeSheet(); openGame(g.id);
 }
-function openGame(id){ ui.gameId=id; DB.meta.activeGameId=id; ui.scoreSide='away'; ui.tab='score'; saveLocal(); render(); }
+function openGame(id){
+  const g=game(id); if(!g) return;
+  if(g.archived){
+    toast('This game is archived — box score only');
+    openBoxScore(id); return;
+  }
+  ui.gameId=id; setActiveGameId(id);
+  ui.scoreSide='away'; ui.tab='score';
+  render({resetScroll:true});
+  if(!keeperRole()) chooseRoleSheet();
+}
 
 /* ============================================================
    SCOREBOOK
@@ -637,279 +1098,471 @@ function openGame(id){ ui.gameId=id; DB.meta.activeGameId=id; ui.scoreSide='away
 const INN_MIN=7;
 function gameInnings(g){
   let mx=INN_MIN;
-  BOOKS.forEach(bk=>{ Object.keys(gpa(g,bk)).forEach(k=>{ const inn=parseInt(k.split('|')[2]); if(inn>mx) mx=inn; }); });
+  if(g.box && g.box.innings){ ['away','home'].forEach(s=>{ mx=Math.max(mx,(g.box.innings[s]||[]).length); }); }
+  BOOKS.forEach(bk=>{ Object.keys(gpa(g,bk)).forEach(k=>{ const inn=parseKey(k).inn; if(inn>mx) mx=inn; }); });
   return Math.max(mx, g._innings||INN_MIN);
 }
-function paKey(side,pid,inn){ return side+'|'+pid+'|'+inn; }
+
+/* --- sequence within a half-inning --- */
+function paEntries(g,book,side,inn){
+  const pm=gpa(g,book), out=[];
+  Object.keys(pm).forEach(k=>{
+    const q=parseKey(k);
+    if(q.side===side && q.inn===inn) out.push({k,q,pa:pm[k]});
+  });
+  out.sort((a,b)=>((a.pa.ord||0)-(b.pa.ord||0)) || (a.q.seq-b.q.seq));
+  return out;
+}
+function nextOrd(g,book,side,inn){
+  const e=paEntries(g,book,side,inn);
+  return e.length ? Math.max(...e.map(x=>x.pa.ord||0))+1 : 0;
+}
+function nextSeq(g,book,side,pid,inn){
+  const pm=gpa(g,book); let s=0;
+  while(pm[paKey(side,pid,inn,s)]) s++;
+  return s;
+}
+function innSlots(g,book,side,inn){
+  const pm=gpa(g,book); let mx=1;
+  Object.keys(pm).forEach(k=>{ const q=parseKey(k); if(q.side===side&&q.inn===inn) mx=Math.max(mx,q.seq+1); });
+  return mx;
+}
+
+/* Who is standing on a base when the play at `beforeOrd` begins.
+   Runners are identified by their own plate-appearance key, not by
+   player id — a batter can be on base twice in one inning.          */
+function baseStateBefore(g,book,side,inn,beforeOrd){
+  const entries=paEntries(g,book,side,inn);
+  const gone=new Set();
+  entries.forEach(e=>{
+    if((e.pa.ord||0)>=beforeOrd) return;
+    (e.pa.scoredBy||[]).forEach(k=>gone.add(k));
+    (e.pa.outsOnBases||[]).forEach(k=>gone.add(k));
+  });
+  const drivenIn=new Set();
+  entries.forEach(e=>(e.pa.scoredBy||[]).forEach(k=>drivenIn.add(k)));
+  const on=[];
+  entries.forEach(e=>{
+    if((e.pa.ord||0)>=beforeOrd) return;
+    const def=RESULTS[e.pa.result];
+    if(!def || def.out) return;
+    if(!(e.pa.bases>0)) return;
+    if(gone.has(e.k)) return;
+    if(e.pa.scored && !drivenIn.has(e.k)) return;   // scored on their own swing (home run)
+    on.push({ key:e.k, pid:e.q.pid, name:pname(e.q.pid), bases:e.pa.bases });
+  });
+  return on;
+}
+/* Outs are numbered in the order the plays actually happened.
+   A double play charges two: the batter and the runner. */
+function computeOutOrder(g,book,side,inn){
+  const map={}; let outs=0;
+  paEntries(g,book,side,inn).forEach(e=>{
+    const def=RESULTS[e.pa.result];
+    let n=0;
+    if(def && def.out) n+=def.out;
+    n+=(e.pa.outsOnBases||[]).length;
+    if(n>0){ outs+=n; map[e.k]={last:outs, count:n}; }
+  });
+  return map;
+}
+function inningOuts(g,book,side,inn){
+  let outs=0;
+  paEntries(g,book,side,inn).forEach(e=>{
+    const def=RESULTS[e.pa.result];
+    if(def && def.out) outs+=def.out;
+    outs+=(e.pa.outsOnBases||[]).length;
+  });
+  return outs;
+}
 
 function viewScore(){
-  ui.gameId = DB.meta.activeGameId;            // only the active game is in the scorecard
+  ui.gameId = activeGameId();
   const g=game(ui.gameId);
-  if(!g){ return `<div class="empty"><div class="big">📖</div>No game open.<br>Open one from the <b>Games</b> tab to score it.</div>`; }
+  if(!g){ return `<div class="empty"><div class="big" aria-hidden="true">📖</div>No game open.<br>Open one from the <b>Games</b> tab to score it.</div>`; }
+  if(g.archived){
+    return `<div class="empty"><div class="big" aria-hidden="true">📦</div>This game is archived.<br>Its box score is kept; the play-by-play was retired.</div>
+      <button class="btn block" onclick="openBoxScore('${g.id}')">View box score</button>`;
+  }
   const aw=team(g.away), hm=team(g.home);
-  const side=ui.scoreSide;
-  const book=ui.book;
-  const pm=gpa(g,book);                          // the book we're editing/showing
+  const side=ui.scoreSide, book=ui.book;
   const battingTeam = side==='away'?aw:hm;
   const lineup=g.lineups[side];
   const innings=gameInnings(g);
-  const sc=gameScore(g,pm);
+  const sc=gameScore(g, book);
 
-  // discrepancy detection between the two keepers' books
   const diffs = bothBooksActive(g) ? bookDiffs(g) : [];
-  const diffSet = new Set(diffs.map(d=>d.bat+'|'+d.inn));
+  const diffKeys = new Set(diffs.map(d=>d.key));
 
   let h=`<div class="sb-head">
-    <button class="btn sm ghost" onclick="ui.tab='games';render()">‹ Games</button>
-    <div class="grow" style="text-align:center;font-size:12px;letter-spacing:.04em" class="muted">${esc(g.date||'')}</div>
-    <button class="btn sm" onclick="gameMenu()">⋯</button>
+    <button class="btn sm ghost" onclick="ui.tab='games';render({resetScroll:true})">‹ Games</button>
+    <div class="grow muted" style="text-align:center;font-size:12px;letter-spacing:.04em">${esc(g.date||'')}</div>
+    <button class="btn sm ghost" onclick="openBoxScore('${g.id}')">Box</button>
+    <button class="btn sm" onclick="gameMenu()" aria-label="Game menu">⋯</button>
   </div>`;
 
-  // book selector — one place for the home keeper's card and the away keeper's card
+  const mine=keeperRole();
   h+=`<div class="row" style="margin-bottom:8px;align-items:center;gap:8px">
-    <span class="tag" style="white-space:nowrap">Scorebook:</span>
-    <div class="teamtoggle grow" style="justify-content:center">
-      <button class="${book==='away'?'active':''}" onclick="setBook('away')">Away keeper${paCount(g,'away')?'':' ·'}</button>
-      <button class="${book==='home'?'active':''}" onclick="setBook('home')">Home keeper${paCount(g,'home')?'':' ·'}</button>
+    <span class="tag" style="white-space:nowrap">Book:</span>
+    <div class="teamtoggle grow" style="justify-content:center" role="group" aria-label="Which keeper's book">
+      <button aria-pressed="${book==='away'}" onclick="setBook('away')">Away${mine==='away'?' (you)':''} · ${paCount(g,'away')}</button>
+      <button aria-pressed="${book==='home'}" onclick="setBook('home')">Home${mine==='home'?' (you)':''} · ${paCount(g,'home')}</button>
     </div></div>`;
 
-  // discrepancy banner
   if(diffs.length){
-    const list=diffs.slice(0,6).map(d=>`${d.bat==='away'?(aw?aw.name:'Away'):(hm?hm.name:'Home')} ${ORD_INN(d.inn)} (away book ${d.a}, home book ${d.hh})`).join('; ');
-    h+=`<div class="discrep">⚠ The two scorebooks disagree — ${esc(list)}${diffs.length>6?'…':''}. Compare and fix who’s right.</div>`;
+    const list=diffs.slice(0,4).map(d=>d.label).join('; ');
+    h+=`<div class="discrep">⚠ <b>The two scorebooks disagree</b> on ${diffs.length} play${diffs.length===1?'':'s'} — ${esc(list)}${diffs.length>4?', …':''}.
+      <button class="btn sm seam block" onclick="openReconcile()">Compare &amp; settle it</button></div>`;
   } else if(bothBooksActive(g)){
     h+=`<div class="agree">✓ Both scorebooks agree.</div>`;
+  } else if(paCount(g,book)>0){
+    h+=`<div class="agree">Only the ${BOOK_LABEL[book].toLowerCase()}'s book has plays so far.</div>`;
   }
 
-  // linescore (reflects the selected book; cells that disagree with the other book are flagged)
-  h+=`<table class="linescore mono"><thead><tr><th style="text-align:left;padding-left:8px">Team</th>`;
-  for(let i=1;i<=innings;i++) h+=`<th>${i}</th>`;
-  h+=`<th class="rhe">R</th><th class="rhe">H</th></tr></thead><tbody>`;
+  h+=`<table class="linescore mono"><caption class="sr-only">Line score</caption><thead><tr><th scope="col" style="text-align:left;padding-left:8px">Team</th>`;
+  for(let i=1;i<=innings;i++) h+=`<th scope="col">${i}</th>`;
+  h+=`<th scope="col" class="rhe">R</th><th scope="col" class="rhe">H</th><th scope="col" class="rhe">E</th></tr></thead><tbody>`;
   [['away',aw],['home',hm]].forEach(([s,t])=>{
-    h+=`<tr><td class="tm">${esc(t?t.name:s)}</td>`;
-    for(let i=1;i<=innings;i++){ const r=inningRuns(g,s,i,pm); const bad=diffSet.has(s+'|'+i); h+=`<td class="${bad?'cell-diff':''}">${r||''}</td>`; }
-    h+=`<td class="rhe">${sc[s]}</td><td class="rhe">${teamHits(g,s,pm)}</td></tr>`;
+    h+=`<tr><th scope="row" class="tm" style="font-weight:600">${esc(t?t.name:s)}</th>`;
+    for(let i=1;i<=innings;i++){ const r=inningRuns(g,s,i,book); h+=`<td>${r||''}</td>`; }
+    h+=`<td class="rhe">${sc[s]}</td><td class="rhe">${teamHits(g,s,book)}</td><td class="rhe">${teamErrorsAgainst(g,s,book)}</td></tr>`;
   });
   h+=`</tbody></table>`;
 
-  // batting-team toggle
   h+=`<div class="row" style="margin-bottom:10px;justify-content:center">
-    <div class="teamtoggle">
-      <button class="${side==='away'?'active':''}" onclick="setSide('away')">${esc(aw?aw.name:'Away')}</button>
-      <button class="${side==='home'?'active':''}" onclick="setSide('home')">${esc(hm?hm.name:'Home')}</button>
+    <div class="teamtoggle" role="group" aria-label="Which team is batting">
+      <button aria-pressed="${side==='away'}" onclick="setSide('away')">${esc(aw?aw.name:'Away')}</button>
+      <button aria-pressed="${side==='home'}" onclick="setSide('home')">${esc(hm?hm.name:'Home')}</button>
     </div></div>`;
 
   if(!lineup.length){
-    h+=`<div class="empty"><div class="big">👥</div>No batters in this lineup yet.</div>
+    h+=`<div class="empty"><div class="big" aria-hidden="true">👥</div>No batters in this lineup yet.</div>
         <button class="btn block seam" onclick="editLineup('${side}')">Set ${esc(battingTeam?battingTeam.name:'')} Lineup</button>`;
     return h;
   }
 
-  // the grid
-  h+=`<div class="grid-scroll"><table class="scoregrid"><thead><tr>
-    <th class="col-order">#</th><th class="col-name">Batter</th>`;
-  for(let i=1;i<=innings;i++) h+=`<th class="col-inn">${i}</th>`;
-  h+=`<th class="col-stat">AB</th><th class="col-stat">R</th><th class="col-stat">H</th><th class="col-stat">RBI</th></tr></thead><tbody>`;
+  const slots=[]; for(let i=1;i<=innings;i++) slots[i]=innSlots(g,book,side,i);
+  const outMaps={}; for(let i=1;i<=innings;i++) outMaps[i]=computeOutOrder(g,book,side,i);
 
-  const outOrder=computeOutOrder(g,side,lineup,innings,pm);
+  h+=`<div class="grid-scroll" id="gridScroll" tabindex="0" role="region" aria-label="Scorebook grid, scrollable">
+    <table class="scoregrid"><thead><tr>
+    <th scope="col" class="col-order">#</th><th scope="col" class="col-name">Batter</th>`;
+  for(let i=1;i<=innings;i++) h+=`<th scope="col" style="width:calc(var(--cellw) * ${slots[i]});min-width:calc(var(--cellw) * ${slots[i]})">${i}</th>`;
+  h+=`<th scope="col" class="col-stat">AB</th><th scope="col" class="col-stat">R</th><th scope="col" class="col-stat">H</th><th scope="col" class="col-stat">RBI</th></tr></thead><tbody>`;
 
   lineup.forEach((pid,idx)=>{
     const p=player(pid);
-    const line=playerGameLine(g,side,pid,pm);
+    const line=playerGameLine(g,side,pid,book);
     h+=`<tr><td class="ordercell">${idx+1}</td>
-      <td class="namecell"><div class="nm">${esc(p?p.name:'—')}</div><div class="pos">${esc(p&&p.pos?p.pos:(p&&p.num?'#'+p.num:''))}</div></td>`;
+      <th scope="row" class="namecell"><div class="nm">${esc(p?p.name:'—')}</div><div class="pos">${esc(p&&p.pos?p.pos:(p&&p.num?'#'+p.num:''))}</div></th>`;
     for(let i=1;i<=innings;i++){
-      const pa=pm[paKey(side,pid,i)];
-      h+=`<td><button class="cellbtn" onclick="openPA('${side}','${pid}',${i})">${cellSVG(pa)}${cellBadges(pa,outOrder[paKey(side,pid,i)])}</button></td>`;
+      h+=`<td><div class="pawrap">`;
+      for(let s=0;s<slots[i];s++){
+        const k=paKey(side,pid,i,s);
+        const pa=gpa(g,book)[k];
+        const om=outMaps[i][k];
+        const bad=diffKeys.has(k);
+        h+=`<button class="cellbtn${pa?'':(s>0?' empty-extra':'')}${bad?' diffcell':''}"
+             onclick="openPA('${side}','${pid}',${i},${s})"
+             aria-label="${esc(cellLabel(p,i,s,pa,slots[i]))}">
+             ${cellSVG(pa)}${cellBadges(pa,om)}</button>`;
+      }
+      h+=`</div></td>`;
     }
     h+=`<td class="statcell mono">${line.ab}</td><td class="statcell mono">${line.r}</td><td class="statcell mono">${line.h}</td><td class="statcell mono">${line.rbi}</td></tr>`;
   });
   h+=`</tbody><tfoot><tr><td class="lbl" colspan="2">Runs</td>`;
-  for(let i=1;i<=innings;i++) h+=`<td>${inningRuns(g,side,i,pm)||''}</td>`;
-  const tot=teamLine(g,side,pm);
+  for(let i=1;i<=innings;i++) h+=`<td>${inningRuns(g,side,i,book)||''}</td>`;
+  const tot=teamLine(g,side,book);
   h+=`<td>${tot.ab}</td><td>${tot.r}</td><td>${tot.h}</td><td>${tot.rbi}</td></tr></tfoot></table></div>`;
 
-  h+=`<div class="row addbat" style="gap:8px">
+  h+=`<div class="row addbat" style="gap:8px;flex-wrap:wrap">
     <button class="btn sm ghost grow" onclick="editLineup('${side}')">Edit lineup</button>
-    <button class="btn sm ghost grow" onclick="addInning('${ui.gameId}')">＋ Inning</button>
+    <button class="btn sm ghost grow" onclick="addInning('${g.id}')">＋ Inning</button>
   </div>`;
-  h+=`<div class="fab-note">You’re keeping the <b>${BOOK_LABEL[book]}</b> book. Tap any box to record the play; tap a base to advance the runner, home to score.</div>`;
+  h+=`<div class="fab-note">You're keeping the <b>${BOOK_LABEL[book]}</b> book. Tap a box to record the play; tap a base to advance the runner, home to score.</div>`;
   return h;
 }
-function setBook(b){ ui.book=b; render(); }
-// runs the two books disagree on, per team per inning
+function cellLabel(p,inn,seq,pa,slots){
+  const who=p?p.name:'Batter';
+  const at = slots>1 ? `, at-bat ${seq+1}` : '';
+  if(!pa) return `${who}, inning ${inn}${at}: empty. Record a play.`;
+  const def=RESULTS[pa.result]||{name:'play'};
+  let s=`${who}, inning ${inn}${at}: ${def.name}`;
+  if(pa.notation) s+=` (${pa.notation})`;
+  if(pa.scored) s+=', scored';
+  else if(pa.bases>0) s+=`, reached ${ORD(pa.bases)}`;
+  if(pa.rbi) s+=`, ${pa.rbi} RBI`;
+  return s+'. Edit.';
+}
+function setBook(b){ ui.book=b; setKeeperRole(b); render(); }
+/* Asked once per device, so each keeper lands in their own book. */
+function chooseRoleSheet(){
+  const g=game(activeGameId());
+  const aw=team(g?g.away:null), hm=team(g?g.home:null);
+  openSheet('Which book are you keeping?',
+    `<div class="sh-sub">Each keeper writes their own scorebook, and the app flags anything the two of you record differently. Pick yours — this phone will remember it.</div>
+     <button class="btn block" onclick="pickRole('away')">I'm the ${esc(aw?aw.name:'away')} keeper</button>
+     <div style="height:10px"></div>
+     <button class="btn block" onclick="pickRole('home')">I'm the ${esc(hm?hm.name:'home')} keeper</button>
+     <div class="hint" style="margin-top:12px">Only keeping one book? Either is fine — pick one and score away. You can switch any time from the Scorebook tab.</div>`);
+}
+function pickRole(r){ ui.book=r; setKeeperRole(r); closeSheet(); render(); }
+function setSide(s){ ui.scoreSide=s; render(); }
+function addInning(gid){ const g=game(gid); g._innings=Math.max(g._innings||INN_MIN, gameInnings(g)+1); saveGame(gid); render(); }
+
+/* ---- what the two keepers disagree about, play by play ---- */
 function bookDiffs(g){
-  const pmA=gpa(g,'away'), pmH=gpa(g,'home'); const innings=gameInnings(g); const out=[];
-  ['away','home'].forEach(bat=>{
-    for(let i=1;i<=innings;i++){
-      const a=inningRuns(g,bat,i,pmA), hh=inningRuns(g,bat,i,pmH);
-      if(a!==hh) out.push({bat,inn:i,a,hh});
-    }
+  if(!g || !g.books) return [];
+  const A=gpa(g,'away'), H=gpa(g,'home');
+  const keys=[...new Set([...Object.keys(A),...Object.keys(H)])];
+  const out=[];
+  keys.forEach(k=>{
+    const a=A[k], h=H[k];
+    if(sameePA(a,h)) return;
+    const q=parseKey(k);
+    const nm=pname(q.pid);
+    out.push({ key:k, side:q.side, pid:q.pid, inn:q.inn, seq:q.seq, a, h,
+      label:`${nm} ${ORD_INN(q.inn)} (${a?(RESULTS[a.result]||{lbl:'?'}).lbl:'blank'} vs ${h?(RESULTS[h.result]||{lbl:'?'}).lbl:'blank'})` });
   });
+  out.sort((x,y)=> x.inn-y.inn || x.seq-y.seq);
   return out;
 }
-function ORD_INN(n){ const s=['th','st','nd','rd'], v=n%100; return n+(s[(v-20)%10]||s[v]||s[0]); }
-function setSide(s){ ui.scoreSide=s; render(); }
-function addInning(gid){ const g=game(gid); const next=gameInnings(g)+1; g._innings=Math.max(g._innings||INN_MIN, next); save(); render(); }
+function sameePA(a,b){
+  if(!a && !b) return true;
+  if(!a || !b) return false;
+  return a.result===b.result && (a.bases||0)===(b.bases||0) && !!a.scored===!!b.scored
+      && (a.rbi||0)===(b.rbi||0) && (a.notation||'')===(b.notation||'')
+      && JSON.stringify((a.scoredBy||[]).slice().sort())===JSON.stringify((b.scoredBy||[]).slice().sort())
+      && JSON.stringify((a.outsOnBases||[]).slice().sort())===JSON.stringify((b.outsOnBases||[]).slice().sort());
+}
+function paSummary(pa){
+  if(!pa) return null;
+  const def=RESULTS[pa.result]||{lbl:'?',name:'Unknown'};
+  let s=def.lbl+(pa.notation?' '+pa.notation:'');
+  if(pa.scored) s+=' · scored';
+  else if(pa.bases>0) s+=' · '+ORD(pa.bases);
+  if(pa.rbi) s+=' · '+pa.rbi+' RBI';
+  return s;
+}
 
-/* ----- diamond SVG for a recorded PA ----- */
+/* ---- reconcile: put the two books side by side and pick a winner ---- */
+function openReconcile(){
+  const g=game(activeGameId()); if(!g) return;
+  const diffs=bookDiffs(g);
+  if(!diffs.length){ openSheet('Scorebooks agree',`<div class="sh-sub">Nothing to settle — both books match.</div>
+    <div class="sheet-actions"><button class="btn block" onclick="closeSheet()">Close</button></div>`); return; }
+  let h=`<div class="sh-sub">${diffs.length} play${diffs.length===1?'':'s'} recorded differently. Talk it through, then tap the version you both agree on — it is copied into both books.</div>`;
+  diffs.forEach((d,i)=>{
+    const aTxt=paSummary(d.a), hTxt=paSummary(d.h);
+    h+=`<div class="rec-row">
+      <div class="rec-head">${esc(pname(d.pid))} · ${esc(ORD_INN(d.inn))}${d.seq>0?' · at-bat '+(d.seq+1):''} · ${d.side==='away'?'away batting':'home batting'}</div>
+      <div class="rec-body">
+        <div class="rec-side">
+          <div class="who">Away keeper</div>
+          <div class="what${aTxt?'':' none'}">${aTxt?esc(aTxt):'no play recorded'}</div>
+          <button class="btn sm" onclick="resolveDiff('${esc(d.key)}','away')">Use this</button>
+        </div>
+        <div class="rec-side">
+          <div class="who">Home keeper</div>
+          <div class="what${hTxt?'':' none'}">${hTxt?esc(hTxt):'no play recorded'}</div>
+          <button class="btn sm" onclick="resolveDiff('${esc(d.key)}','home')">Use this</button>
+        </div>
+      </div></div>`;
+  });
+  h+=`<div class="sheet-actions">
+    <button class="btn ghost grow" onclick="closeSheet()">Close</button>
+    <button class="btn seam grow" onclick="resolveAll('away')">All away</button>
+    <button class="btn seam grow" onclick="resolveAll('home')">All home</button></div>
+    <div class="hint">“All away” / “All home” settles every remaining disagreement from that one keeper's book.</div>`;
+  openSheet('Settle the books', h);
+}
+function copyPAAcross(g,key,fromBook){
+  const src=gpa(g,fromBook)[key];
+  const to=fromBook==='away'?'home':'away';
+  if(src===undefined) delete gpa(g,to)[key];
+  else gpa(g,to)[key]=JSON.parse(JSON.stringify(src));
+  savePAOnly(g.id, to, key, src===undefined?null:gpa(g,to)[key]);
+}
+function resolveDiff(key,fromBook){
+  const g=game(activeGameId()); if(!g) return;
+  snapshotUndo('settle one play');
+  copyPAAcross(g,key,fromBook);
+  render();
+  const remaining=bookDiffs(g).length;
+  if(remaining) openReconcile();
+  else { closeSheet(); toast('Books now agree ✓','Undo',undoLast); announce('Both scorebooks now agree.'); }
+}
+function resolveAll(fromBook){
+  const g=game(activeGameId()); if(!g) return;
+  const diffs=bookDiffs(g); if(!diffs.length) return;
+  snapshotUndo('settle '+diffs.length+' plays');
+  diffs.forEach(d=>copyPAAcross(g,d.key,fromBook));
+  render(); closeSheet();
+  toast('Settled '+diffs.length+' play'+(diffs.length===1?'':'s')+' ✓','Undo',undoLast);
+  announce('Both scorebooks now agree.');
+}
+
+/* ----- diamond drawn in a recorded box ----- */
 function cellSVG(pa){
-  // diamond points: home(50,92) 1B(88,50) 2B(50,8) 3B(12,50)
   const H=[50,92],B1=[88,50],B2=[50,8],B3=[12,50];
   const reached = pa? (pa.scored?4:pa.bases) : -1;
   const isOut = pa && RESULTS[pa.result] && RESULTS[pa.result].out;
   let paths='';
   const seg=(a,b,on)=>`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${on?'#1f4d3a':'#d8cfb4'}" stroke-width="${on?3:1.4}" stroke-linecap="round"/>`;
-  // base lines drawn faint always, bold when runner traveled them
   paths+=seg(H,B1, reached>=1);
   paths+=seg(B1,B2, reached>=2);
   paths+=seg(B2,B3, reached>=3);
   paths+=seg(B3,H, reached>=4);
   let fill='';
-  if(pa&&pa.scored){
-    fill=`<polygon points="${H} ${B1} ${B2} ${B3}" fill="rgba(176,39,31,.16)"/>`;
-  }
+  if(pa&&pa.scored) fill=`<polygon points="${H} ${B1} ${B2} ${B3}" fill="rgba(176,39,31,.16)"/>`;
   let center='';
   if(pa){
-    const txt = pa.notation || RESULTS[pa.result].lbl;
-    const col = isOut? '#b0271f' : '#1f4d3a';
+    const txt = pa.notation || (RESULTS[pa.result]||{lbl:'?'}).lbl;
+    const col = isOut? '#a3241d' : '#1f4d3a';
     const fs = txt.length>3?16:20;
     center=`<text x="50" y="56" text-anchor="middle" font-family="Roboto Mono,monospace" font-weight="700" font-size="${fs}" fill="${col}">${esc(txt)}</text>`;
   }
-  // base dots
   const dot=(pt,on)=> reached>=on ? `<circle cx="${pt[0]}" cy="${pt[1]}" r="3.2" fill="#1f4d3a"/>`:'';
   let dots='';
-  if(pa && !isOut){
-    dots+=dot(B1,1)+dot(B2,2)+dot(B3,3);
-  }
-  return `<svg viewBox="0 0 100 100" aria-hidden="true">${fill}${paths}${center}${dots}</svg>`;
+  if(pa && !isOut) dots+=dot(B1,1)+dot(B2,2)+dot(B3,3);
+  return `<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">${fill}${paths}${center}${dots}</svg>`;
 }
-function cellBadges(pa,outNo){
+function cellBadges(pa,om){
   let h='';
-  if(pa && RESULTS[pa.result] && RESULTS[pa.result].out && outNo) h+=`<span class="outnum">${outNo}</span>`;
-  if(pa && pa.rbi>0) h+=`<span class="rbidot">${pa.rbi}rbi</span>`;
+  if(pa && om) h+=`<span class="outnum" aria-hidden="true">${om.count>1?(om.last-om.count+1)+'–'+om.last:om.last}</span>`;
+  if(pa && pa.rbi>0) h+=`<span class="rbidot" aria-hidden="true">${pa.rbi}rbi</span>`;
   return h;
 }
-function computeOutOrder(g,side,lineup,innings,pm){
-  pm=pm||gpa(g,primaryBook(g));
-  const map={};
-  for(let i=1;i<=innings;i++){
-    let outs=0;
-    lineup.forEach(pid=>{
-      const pa=pm[paKey(side,pid,i)];
-      if(pa && RESULTS[pa.result] && RESULTS[pa.result].out){ outs++; map[paKey(side,pid,i)]=outs; }
-    });
-  }
-  return map;
-}
 
-/* ----- PA editor sheet ----- */
+/* ============================================================
+   PLATE APPEARANCE EDITOR
+============================================================ */
 let paDraft=null;
-// runners currently on base in this inning (batters ahead in the order who reached and aren't out)
-function onBaseRunners(g, side, inning, currentPid, pm){
-  pm=pm||gpa(g,ui.book);
-  const lineup=g.lineups[side];
-  const ci=lineup.indexOf(currentPid);
-  const out=[];
-  lineup.forEach((pid,idx)=>{
-    if(idx>=ci) return;                 // only batters ahead of the current one
-    const pa=pm[paKey(side,pid,inning)];
-    if(!pa) return;
-    const def=RESULTS[pa.result];
-    if(!def || def.out) return;         // outs aren't base runners
-    out.push({ pid, name:(player(pid)||{}).name||'—', bases:pa.bases, scored:!!pa.scored });
-  });
-  return out;
+
+/* Where this at-bat falls in the inning's true batting sequence. */
+function computeOrd(g,book,side,inn,pid,seq){
+  const L=g.lineups[side]||[], n=L.length||1;
+  const myIdx=L.indexOf(pid);
+  if(myIdx<0) return nextOrd(g,book,side,inn);
+  const entries=paEntries(g,book,side,inn);
+  let startIdx=myIdx;
+  if(entries.length){
+    const fi=L.indexOf(entries[0].q.pid);
+    if(fi>=0) startIdx=fi;
+  }
+  return ((myIdx-startIdx+n)%n) + seq*n;
 }
-const ORD=n=>({1:'1st',2:'2nd',3:'3rd',4:'home'}[n]||n+'');
 function recomputeRBI(){
-  const scored=Object.values(paDraft._runnerSet||{}).filter(Boolean).length;
+  if(paDraft.rbiManual) return;
+  const scored=Object.values(paDraft._runnerState||{}).filter(v=>v==='scored').length;
   paDraft.rbi = scored + (paDraft.result==='HR'?1:0);
 }
-function openPA(side,pid,inn){
-  const g=game(ui.gameId);
-  const pm=gpa(g,ui.book);
-  const existing=pm[paKey(side,pid,inn)];
-  paDraft = existing? JSON.parse(JSON.stringify(existing)) : { result:null, bases:0, scored:false, rbi:0, notation:'' };
-  paDraft._side=side; paDraft._pid=pid; paDraft._inn=inn;
-  // reflect each on-base runner's current scored state so the panel pre-fills correctly
-  paDraft._runnerSet={};
-  onBaseRunners(g,side,inn,pid,pm).forEach(r=>{ paDraft._runnerSet[r.pid]=r.scored; });
+function openPA(side,pid,inn,seq){
+  const g=game(activeGameId()); if(!g) return;
+  const book=ui.book;
+  const key=paKey(side,pid,inn,seq);
+  const existing=gpa(g,book)[key];
+  paDraft = existing ? JSON.parse(JSON.stringify(existing)) : blankPA();
+  normalizePA(paDraft, existing?paDraft.ord:computeOrd(g,book,side,inn,pid,seq));
+  paDraft._side=side; paDraft._pid=pid; paDraft._inn=inn; paDraft._seq=seq; paDraft._key=key;
+  paDraft._isNew=!existing;
+  /* Prefill from what THIS play recorded — not from who happens to be
+     marked as having scored somewhere in the inning. That conflation is
+     what used to inflate RBI every time a play was reopened.          */
+  paDraft._runnerState={};
+  baseStateBefore(g,book,side,inn,paDraft.ord).forEach(r=>{
+    paDraft._runnerState[r.key] =
+      (paDraft.scoredBy||[]).includes(r.key) ? 'scored' :
+      (paDraft.outsOnBases||[]).includes(r.key) ? 'out' : 'on';
+  });
   renderPASheet();
 }
 function renderPASheet(){
-  const p=player(paDraft._pid);
-  const d=paDraft;
-  const sel=r=>d.result===r?'sel':'';
-  const grp=(arr,cls)=>arr.map(r=>`<button class="opt ${cls} ${sel(r)}" onclick="pickResult('${r}')">${RESULTS[r].lbl}</button>`).join('');
-  let h=`<h2>${esc(p?p.name:'Batter')}</h2><div class="sh-sub">Inning ${d._inn} · record the plate appearance</div>`;
+  const g=game(activeGameId());
+  const p=player(paDraft._pid), d=paDraft;
+  const grp=(arr,cls)=>arr.map(r=>
+    `<button class="opt ${cls}" aria-pressed="${d.result===r}" onclick="pickResult('${r}')" title="${esc(RESULTS[r].name)}">${RESULTS[r].lbl}</button>`).join('');
+  const runners=baseStateBefore(g,ui.book,d._side,d._inn,d.ord);
 
-  h+=`<div class="group-label">Hits</div><div class="btn-grid">${grp(RESULT_GROUPS.hits,'hit')}</div>`;
-  h+=`<div class="group-label">Reached base</div><div class="btn-grid">${grp(RESULT_GROUPS.on,'')}</div>`;
-  h+=`<div class="group-label">Outs</div><div class="btn-grid five">${grp(RESULT_GROUPS.outs,'out')}</div>`;
-  h+=`<div class="group-label">Special</div><div class="btn-grid">${grp(RESULT_GROUPS.special,'out')}</div>`;
+  let h=`<div class="sh-sub">Inning ${d._inn}${d._seq>0?` · at-bat ${d._seq+1} this inning`:''} · ${esc(BOOK_LABEL[ui.book])}'s book</div>`;
+  h+=`<div class="group-label" id="lblHits">Hits</div><div class="btn-grid" role="group" aria-labelledby="lblHits">${grp(RESULT_GROUPS.hits,'hit')}</div>`;
+  h+=`<div class="group-label" id="lblOn">Reached base</div><div class="btn-grid" role="group" aria-labelledby="lblOn">${grp(RESULT_GROUPS.on,'')}</div>`;
+  h+=`<div class="group-label" id="lblOut">Outs</div><div class="btn-grid five" role="group" aria-labelledby="lblOut">${grp(RESULT_GROUPS.outs,'out')}</div>`;
+  h+=`<div class="group-label" id="lblSp">Special</div><div class="btn-grid" role="group" aria-labelledby="lblSp">${grp(RESULT_GROUPS.special,'out')}</div>`;
 
   if(d.result){
-    h+=`<div class="group-label">Running & scoring</div>`;
+    h+=`<div class="group-label">Running &amp; scoring</div>`;
     h+=`<div class="diamond-edit">${diamondEditSVG(d)}
       <div class="de-side">
-        <div class="tag" style="margin-bottom:6px">RBI</div>
-        <div class="stepper"><button onclick="bumpRBI(-1)">–</button><div class="val mono">${d.rbi}</div><button onclick="bumpRBI(1)">＋</button></div>
+        <div class="tag" style="margin-bottom:6px">RBI${d.rbiManual?' (set by hand)':''}</div>
+        <div class="stepper">
+          <button onclick="bumpRBI(-1)" aria-label="One fewer RBI">–</button>
+          <div class="val mono" aria-live="polite">${d.rbi}</div>
+          <button onclick="bumpRBI(1)" aria-label="One more RBI">＋</button>
+        </div>
+        ${d.rbiManual?`<button class="linkbtn" onclick="autoRBI()">back to automatic</button>`:''}
         <div class="hint">Tap a base to mark how far ${esc((p&&p.name||'the batter').split(' ')[0])} got. Tap home to score.</div>
       </div></div>`;
 
-    // who scored on this play?
-    const g0=game(ui.gameId);
-    const onBase=onBaseRunners(g0,d._side,d._inn,d._pid);
-    if(onBase.length){
-      h+=`<div class="group-label">Runners on base — who scored?</div>`;
-      h+=`<div class="card" style="margin-bottom:2px">`;
-      onBase.forEach(r=>{
-        const on=!!d._runnerSet[r.pid];
-        h+=`<div class="list-item" style="padding:11px 12px" onclick="toggleRunner('${r.pid}')">
-          <div class="grow"><div style="font-weight:600">${esc(r.name)}</div><div class="tag">was on ${ORD(r.bases)}</div></div>
-          <div class="opt ${on?'sel':''}" style="min-width:84px;pointer-events:none">${on?'Scored ✓':'No'}</div>
-        </div>`;
+    if(runners.length){
+      h+=`<div class="group-label">Runners on base — what happened to them?</div><div class="card" style="margin-bottom:2px">`;
+      runners.forEach(r=>{
+        const st=d._runnerState[r.key]||'on';
+        h+=`<div class="list-item" style="padding:10px 12px;gap:8px">
+          <div class="grow"><div style="font-weight:600">${esc(r.name)}</div><div class="tag">was on ${esc(ORD(r.bases))}</div></div>
+          <div class="seg" style="flex:none;width:186px" role="group" aria-label="What happened to ${esc(r.name)}">
+            <button aria-pressed="${st==='on'}" onclick="setRunner('${esc(r.key)}','on')">Held</button>
+            <button aria-pressed="${st==='scored'}" onclick="setRunner('${esc(r.key)}','scored')">Scored</button>
+            <button aria-pressed="${st==='out'}" onclick="setRunner('${esc(r.key)}','out')">Out</button>
+          </div></div>`;
       });
-      h+=`</div><div class="hint">Tap a runner to toggle whether they scored on this play. RBIs update automatically.</div>`;
+      h+=`</div><div class="hint">“Out” charges an extra out on the bases — that's how a double play gets its second out. RBI follow the runners who scored unless you set the number by hand.</div>`;
     }
 
-    h+=`<div class="notation-row"><input class="inp mono" id="paNote" value="${esc(d.notation)}" placeholder="${RESULTS[d.result].lbl}  (e.g. 6-3, F8)"></div>`;
+    h+=`<div class="notation-row"><label class="sr-only" for="paNote">Scorer's notation</label>
+      <input class="inp mono" id="paNote" value="${esc(d.notation)}" placeholder="${esc(RESULTS[d.result].lbl)}  (e.g. 6-3, F8)"></div>`;
     h+=`<div class="chiprow">`+NOTATION_CHIPS.map(c=>`<button class="chip" onclick="setNote('${c}')">${c}</button>`).join('')+`</div>`;
   }
 
+  const seqCount=nextSeq(g,ui.book,d._side,d._pid,d._inn);
   h+=`<div class="sheet-actions">
     <button class="btn ghost" onclick="clearPA()">Clear</button>
     <button class="btn seam grow" onclick="savePA()">Save play</button></div>`;
-  openSheet(h);
+  if(!d._isNew){
+    h+=`<button class="btn block ghost sm" style="margin-top:8px" onclick="addAnotherPA()">＋ Another at-bat for ${esc((p&&p.name||'this batter').split(' ')[0])} this inning</button>
+        <div class="hint">Use this when the order bats around and ${esc((p&&p.name||'the batter').split(' ')[0])} comes up again in the ${esc(ORD_INN(d._inn))}.</div>`;
+  }
+  openSheet(p?p.name:'Batter', h);
   const ni=$('#paNote'); if(ni) ni.addEventListener('input',e=>{ paDraft.notation=e.target.value; });
 }
 function pickResult(r){
   const def=RESULTS[r];
   paDraft.result=r;
-  paDraft.bases=def.bases;
+  paDraft.bases=def.out?0:def.bases;
   paDraft.scored=!!def.autoScore;
-  if(def.out){ paDraft.bases=0; paDraft.scored=false; }
   if(!paDraft.notation || Object.values(RESULTS).some(x=>x.lbl===paDraft.notation)) paDraft.notation='';
-  // suggest which runners scored, based on the kind of hit (user confirms/adjusts)
-  const g=game(ui.gameId);
-  paDraft._runnerSet={};
-  onBaseRunners(g,paDraft._side,paDraft._inn,paDraft._pid,gpa(g,ui.book)).forEach(rr=>{
-    let s=false;
-    if(r==='HR'||r==='3B') s=true;                 // clears the bases
-    else if(r==='2B') s = rr.bases>=2;             // 2nd/3rd typically score
-    else if(r==='1B'||r==='ROE'||r==='FC') s = rr.bases>=3; // runner on 3rd scores
-    else if(r==='SF') s = rr.bases>=3;             // sac fly scores from 3rd
-    paDraft._runnerSet[rr.pid]=s;
+  /* Suggest what the runners did; the keeper confirms or overrides. */
+  const g=game(activeGameId());
+  const runners=baseStateBefore(g,ui.book,paDraft._side,paDraft._inn,paDraft.ord);
+  paDraft._runnerState={};
+  runners.forEach(rr=>{
+    let st='on';
+    if(r==='HR'||r==='3B') st='scored';
+    else if(r==='2B') st = rr.bases>=2?'scored':'on';
+    else if(r==='1B'||r==='ROE'||r==='FC'||r==='BB'||r==='HBP') st = rr.bases>=3?'scored':'on';
+    else if(r==='SF'||r==='SAC') st = rr.bases>=3?'scored':'on';
+    paDraft._runnerState[rr.key]=st;
   });
+  if(r==='DP'){
+    const lead=runners.slice().sort((a,b)=>b.bases-a.bases)[0];   // usually the lead runner is doubled off
+    if(lead) paDraft._runnerState[lead.key]='out';
+  }
+  paDraft.rbiManual=false;
   recomputeRBI();
   renderPASheet();
 }
-function toggleRunner(pid){
-  paDraft._runnerSet[pid]=!paDraft._runnerSet[pid];
-  recomputeRBI();
-  renderPASheet();
-}
+function setRunner(key,state){ paDraft._runnerState[key]=state; recomputeRBI(); renderPASheet(); }
 function diamondEditSVG(d){
   const H=[64,116],B1=[116,64],B2=[64,12],B3=[12,64];
   const reached=d.scored?4:d.bases;
@@ -917,161 +1570,278 @@ function diamondEditSVG(d){
   let s='';
   if(d.scored) s+=`<polygon points="${H} ${B1} ${B2} ${B3}" fill="rgba(176,39,31,.16)"/>`;
   s+=seg(H,B1,reached>=1)+seg(B1,B2,reached>=2)+seg(B2,B3,reached>=3)+seg(B3,H,reached>=4);
-  const cls=(n)=> d.scored&&n===4?'base-dot scored':(reached>=n?'base-dot reached':'base-dot');
-  s+=`<circle class="${cls(1)}" cx="${B1[0]}" cy="${B1[1]}" r="9" onclick="setReach(1)"/>`;
-  s+=`<circle class="${cls(2)}" cx="${B2[0]}" cy="${B2[1]}" r="9" onclick="setReach(2)"/>`;
-  s+=`<circle class="${cls(3)}" cx="${B3[0]}" cy="${B3[1]}" r="9" onclick="setReach(3)"/>`;
-  s+=`<rect class="${d.scored?'base-dot scored':'base-dot'}" x="${H[0]-9}" y="${H[1]-9}" width="18" height="18" rx="3" onclick="setReach(4)"/>`;
-  return `<svg viewBox="0 0 128 128">${s}</svg>`;
+  const cls=n=> d.scored&&n===4?'base-dot scored':(reached>=n?'base-dot reached':'base-dot');
+  const lab=n=>['','reached first','reached second','reached third','scored'][n];
+  s+=`<circle class="${cls(1)}" cx="${B1[0]}" cy="${B1[1]}" r="9" onclick="setReach(1)"><title>${lab(1)}</title></circle>`;
+  s+=`<circle class="${cls(2)}" cx="${B2[0]}" cy="${B2[1]}" r="9" onclick="setReach(2)"><title>${lab(2)}</title></circle>`;
+  s+=`<circle class="${cls(3)}" cx="${B3[0]}" cy="${B3[1]}" r="9" onclick="setReach(3)"><title>${lab(3)}</title></circle>`;
+  s+=`<rect class="${d.scored?'base-dot scored':'base-dot'}" x="${H[0]-9}" y="${H[1]-9}" width="18" height="18" rx="3" onclick="setReach(4)"><title>${lab(4)}</title></rect>`;
+  return `<svg viewBox="0 0 128 128" role="img" aria-label="Bases reached by the batter">${s}</svg>`;
 }
 function setReach(n){
-  if(RESULTS[paDraft.result] && RESULTS[paDraft.result].out) return; // outs don't run
-  if(n===4){ paDraft.scored=!paDraft.scored; if(paDraft.scored) paDraft.bases=4; }
-  else {
-    if(paDraft.bases===n && !paDraft.scored){ paDraft.bases=Math.max(RESULTS[paDraft.result].bases, 0); }
-    else { paDraft.bases=n; paDraft.scored=false; }
-  }
+  const def=RESULTS[paDraft.result];
+  if(def && def.out) return;
+  if(n===4){ paDraft.scored=!paDraft.scored; if(paDraft.scored) paDraft.bases=4; else paDraft.bases=def?def.bases:0; }
+  else if(paDraft.bases===n && !paDraft.scored){ paDraft.bases=def?def.bases:0; }
+  else { paDraft.bases=n; paDraft.scored=false; }
+  recomputeRBI();
   renderPASheet();
 }
-function bumpRBI(n){ paDraft.rbi=Math.max(0,Math.min(4,paDraft.rbi+n)); renderPASheet(); }
+function bumpRBI(n){ paDraft.rbiManual=true; paDraft.rbi=Math.max(0,Math.min(6,paDraft.rbi+n)); renderPASheet(); }
+function autoRBI(){ paDraft.rbiManual=false; recomputeRBI(); renderPASheet(); }
 function setNote(c){ paDraft.notation=c; const ni=$('#paNote'); if(ni) ni.value=c; }
+function addAnotherPA(){
+  const g=game(activeGameId());
+  const s=nextSeq(g,ui.book,paDraft._side,paDraft._pid,paDraft._inn);
+  openPA(paDraft._side,paDraft._pid,paDraft._inn,s);
+}
 function savePA(){
   if(!paDraft.result){ toast('Pick a result'); return; }
-  const g=game(ui.gameId);
-  const pm=gpa(g,ui.book);
-  const k=paKey(paDraft._side,paDraft._pid,paDraft._inn);
-  pm[k]={ result:paDraft.result, bases:paDraft.bases, scored:paDraft.scored, rbi:paDraft.rbi, notation:paDraft.notation.trim() };
-  // apply who-scored decisions to the runners' own cells (same book)
-  let scoredNames=[];
-  Object.keys(paDraft._runnerSet||{}).forEach(pid=>{
-    const rk=paKey(paDraft._side,pid,paDraft._inn);
-    const rpa=pm[rk]; if(!rpa) return;
-    const want=!!paDraft._runnerSet[pid];
-    if(rpa.scored!==want){
-      rpa.scored=want;
-      if(want){ rpa.bases=4; const nm=(player(pid)||{}).name; if(nm) scoredNames.push(nm.split(' ')[0]); }
+  const g=game(activeGameId()); if(!g) return;
+  const book=ui.book, pm=gpa(g,book), key=paDraft._key;
+  const scoredBy=[], outsOn=[];
+  Object.keys(paDraft._runnerState).forEach(rk=>{
+    const st=paDraft._runnerState[rk];
+    if(st==='scored') scoredBy.push(rk); else if(st==='out') outsOn.push(rk);
+  });
+  const pa={ result:paDraft.result, bases:paDraft.bases, scored:!!paDraft.scored,
+             rbi:paDraft.rbi||0, rbiManual:!!paDraft.rbiManual,
+             notation:(paDraft.notation||'').trim(), ord:paDraft.ord,
+             scoredBy, outsOnBases:outsOn };
+  pm[key]=pa;
+  const dirty=[key];
+
+  /* A runner's own box owns their run. Recompute those flags from who
+     is actually credited with driving them in, and leave `bases` alone
+     so the box still shows how far they really got. */
+  const entries=paEntries(g,book,paDraft._side,paDraft._inn);
+  const scoredNames=[];
+  entries.forEach(e=>{
+    if(e.k===key) return;
+    const claimed=entries.some(x=>(x.pa.scoredBy||[]).includes(e.k));
+    const own=e.pa.result==='HR';
+    const should=claimed||own;
+    if(!!e.pa.scored!==should){
+      e.pa.scored=should;
+      dirty.push(e.k);
+      if(should) scoredNames.push(pname(e.q.pid).split(' ')[0]);
     }
   });
-  save(); closeSheet(); render();
+
+  touch(); saveLocal();
+  dirty.forEach(k=>pushPA(g.id, book, k, pm[k]||null));
+  closeSheet(); render();
   if(scoredNames.length) toast(scoredNames.join(' & ')+' scored');
 }
 function clearPA(){
-  const g=game(ui.gameId);
-  delete gpa(g,ui.book)[paKey(paDraft._side,paDraft._pid,paDraft._inn)];
-  save(); closeSheet(); render();
+  const g=game(activeGameId()); if(!g) return;
+  const book=ui.book, key=paDraft._key;
+  if(!gpa(g,book)[key]){ closeSheet(); return; }
+  snapshotUndo('clear a play');
+  delete gpa(g,book)[key];
+  // anyone this play had driven in loses that run unless another play claims them
+  const entries=paEntries(g,book,paDraft._side,paDraft._inn);
+  const dirty=[key];
+  entries.forEach(e=>{
+    const claimed=entries.some(x=>(x.pa.scoredBy||[]).includes(e.k));
+    const should=claimed||e.pa.result==='HR';
+    if(!!e.pa.scored!==should){ e.pa.scored=should; dirty.push(e.k); }
+  });
+  touch(); saveLocal();
+  dirty.forEach(k=>pushPA(g.id, book, k, gpa(g,book)[k]||null));
+  closeSheet(); render();
+  toast('Play cleared','Undo',undoLast);
 }
 
 /* ----- game menu ----- */
 function gameMenu(){
-  const g=game(ui.gameId);
-  openSheet(`<h2>Game</h2><div class="sh-sub">${esc(team(g.away)?.name||'')} @ ${esc(team(g.home)?.name||'')} · ${esc(g.date||'')}</div>
+  const g=game(activeGameId()); if(!g) return;
+  const aw=team(g.away), hm=team(g.home);
+  const pOpts=(side)=>{
+    const t=team(g[side]); const roster=t?t.roster:[];
+    return `<option value="">— none —</option>`+roster.map(pid=>
+      `<option value="${esc(pid)}" ${g.pitchers[side]===pid?'selected':''}>${esc(pname(pid))}</option>`).join('');
+  };
+  openSheet('Game',`<div class="sh-sub">${esc(aw?aw.name:'')} @ ${esc(hm?hm.name:'')} · ${esc(g.date||'')}</div>
     <button class="btn block ${g.final?'ghost':'seam'}" onclick="toggleFinal()">${g.final?'Mark in progress':'Mark game FINAL'}</button>
+    <div class="group-label">Pitchers</div>
+    <label class="field"><span>${esc(aw?aw.name:'Away')} pitcher</span><select class="sel" id="pitAway" onchange="setPitcher('away',this.value)">${pOpts('away')}</select></label>
+    <label class="field"><span>${esc(hm?hm.name:'Home')} pitcher</span><select class="sel" id="pitHome" onchange="setPitcher('home',this.value)">${pOpts('home')}</select></label>
+    <div class="hint">Slow-pitch usually runs one pitcher a game. Their line is built from the other team's at-bats.</div>
+    <div class="group-label">Lineups</div>
+    <button class="btn block ghost" onclick="editLineup('away')">Edit ${esc(aw?aw.name:'away')} lineup</button>
     <div style="height:8px"></div>
-    <button class="btn block ghost" onclick="editLineup('away')">Edit ${esc(team(g.away)?.name||'away')} lineup</button>
+    <button class="btn block ghost" onclick="editLineup('home')">Edit ${esc(hm?hm.name:'home')} lineup</button>
+    <div class="group-label">Other</div>
+    <button class="btn block ghost" onclick="openBoxScore('${g.id}')">Box score</button>
     <div style="height:8px"></div>
-    <button class="btn block ghost" onclick="editLineup('home')">Edit ${esc(team(g.home)?.name||'home')} lineup</button>
-    <div style="height:14px"></div>
     <button class="btn block ghost danger" onclick="deleteGame()">Delete game</button>`);
 }
-function toggleFinal(){ const g=game(ui.gameId); g.final=!g.final; save(); closeSheet(); render(); toast(g.final?'Game marked final':'Reopened'); }
+function setPitcher(side,pid){ const g=game(activeGameId()); if(!g) return; g.pitchers[side]=pid||null; saveGame(g.id); }
+function toggleFinal(){
+  const g=game(activeGameId()); if(!g) return;
+  g.final=!g.final; saveGame(g.id); closeSheet(); render();
+  toast(g.final?'Game marked final':'Reopened');
+  if(g.final) maybeArchive();
+}
 function deleteGame(){
+  const g=game(activeGameId()); if(!g) return;
   if(!confirm('Delete this game and its scoring? Stats from it will be removed.')) return;
-  if(DB.meta.activeGameId===ui.gameId) DB.meta.activeGameId=null;
-  DB.games=DB.games.filter(x=>x.id!==ui.gameId); save(); closeSheet(); ui.tab='games'; render();
+  snapshotUndo('delete a game');
+  const gid=g.id;
+  setActiveGameId(null);
+  DB.games=DB.games.filter(x=>x.id!==gid);
+  touch(); saveLocal(); deleteGameCloud(gid);
+  closeSheet(); ui.tab='games'; render({resetScroll:true});
+  toast('Game deleted','Undo',undoLast);
 }
 
 /* ----- lineup editor ----- */
 function editLineup(side){
-  const g=game(ui.gameId);
+  const g=game(activeGameId()); if(!g) return;
   const t=team(g[side]);
   const lineup=g.lineups[side];
   const roster=t?t.roster:[];
   const bench=roster.filter(pid=>!lineup.includes(pid));
-  let h=`<h2>${esc(t?t.name:side)} lineup</h2><div class="sh-sub">Order them top to bottom. Add anyone from the roster.</div>`;
+  let h=`<div class="sh-sub">Order them top to bottom. Add anyone from the roster.</div>`;
   h+=`<div class="card"><div style="max-height:46vh;overflow:auto">`;
   if(!lineup.length) h+=`<div class="empty" style="padding:20px">No batters yet — add from below.</div>`;
   lineup.forEach((pid,i)=>{
     const p=player(pid);
     h+=`<div class="list-item">
       <div class="ordercell mono" style="width:22px;border-radius:5px;padding:3px 0;text-align:center;background:var(--paper-2)">${i+1}</div>
-      <div class="grow"><div style="font-weight:600">${esc(p?p.name:'?')}</div><div class="tag">${esc(p&&p.pos||'')}${p&&p.num?' · #'+p.num:''}</div></div>
-      <div class="reorder"><button onclick="moveLineup('${side}',${i},-1)">▲</button><button onclick="moveLineup('${side}',${i},1)">▼</button></div>
-      <button class="linkbtn" onclick="removeFromLineup('${side}','${pid}')">remove</button>
+      <div class="grow"><div style="font-weight:600">${esc(p?p.name:'?')}</div><div class="tag">${esc(p&&p.pos||'')}${p&&p.num?' · #'+esc(p.num):''}</div></div>
+      <div class="reorder">
+        <button onclick="moveLineup('${side}',${i},-1)" aria-label="Move ${esc(p?p.name:'')} up">▲</button>
+        <button onclick="moveLineup('${side}',${i},1)" aria-label="Move ${esc(p?p.name:'')} down">▼</button></div>
+      <button class="linkbtn" onclick="removeFromLineup('${side}','${esc(pid)}')" aria-label="Remove ${esc(p?p.name:'')} from lineup">remove</button>
     </div>`;
   });
   h+=`</div></div>`;
   h+=`<div class="group-label">Add to lineup</div>`;
-  if(!t){ h+=`<div class="hint">This game has no team set.</div>`; }
-  else if(!bench.length){ h+=`<div class="hint">Everyone on the roster is batting. Add more players in the Teams tab.</div>`; }
-  else{
-    h+=`<div class="chiprow">`+bench.map(pid=>{const p=player(pid);return `<button class="chip" style="font-family:Oswald;font-size:13px;padding:8px 11px" onclick="addToLineup('${side}','${pid}')">＋ ${esc(p?p.name:'?')}</button>`;}).join('')+`</div>`;
-  }
+  if(!t) h+=`<div class="hint">This game has no team set.</div>`;
+  else if(!bench.length) h+=`<div class="hint">Everyone on the roster is batting. Add more players in the Teams tab.</div>`;
+  else h+=`<div class="chiprow">`+bench.map(pid=>{const p=player(pid);return `<button class="chip" style="font-family:Oswald;font-size:13px;padding:8px 11px" onclick="addToLineup('${side}','${esc(pid)}')">＋ ${esc(p?p.name:'?')}</button>`;}).join('')+`</div>`;
   h+=`<div style="height:10px"></div><button class="btn block ghost sm" onclick="quickAddPlayer('${side}')">＋ New player (not on roster)</button>`;
   h+=`<div class="sheet-actions"><button class="btn seam block" onclick="closeSheet();render()">Done</button></div>`;
-  openSheet(h);
+  openSheet((t?t.name:side)+' lineup', h);
 }
-function moveLineup(side,i,dir){ const g=game(ui.gameId); const L=g.lineups[side]; const j=i+dir; if(j<0||j>=L.length) return; [L[i],L[j]]=[L[j],L[i]]; save(); editLineup(side); }
-function removeFromLineup(side,pid){ const g=game(ui.gameId); g.lineups[side]=g.lineups[side].filter(x=>x!==pid); save(); editLineup(side); }
-function addToLineup(side,pid){ const g=game(ui.gameId); if(!g.lineups[side].includes(pid)) g.lineups[side].push(pid); save(); editLineup(side); }
+function moveLineup(side,i,dir){ const g=game(activeGameId()); const L=g.lineups[side]; const j=i+dir; if(j<0||j>=L.length) return; [L[i],L[j]]=[L[j],L[i]]; saveGame(g.id); editLineup(side); }
+function removeFromLineup(side,pid){ const g=game(activeGameId()); g.lineups[side]=g.lineups[side].filter(x=>x!==pid); saveGame(g.id); editLineup(side); }
+function addToLineup(side,pid){ const g=game(activeGameId()); if(!g.lineups[side].includes(pid)) g.lineups[side].push(pid); saveGame(g.id); editLineup(side); }
 function quickAddPlayer(side){
-  const g=game(ui.gameId); const t=team(g[side]);
-  openSheet(`<h2>New player</h2><div class="sh-sub">Adds to ${esc(t?t.name:'team')} & this lineup.</div>
+  const g=game(activeGameId()); const t=team(g[side]);
+  openSheet('New player',`<div class="sh-sub">Adds to ${esc(t?t.name:'team')} &amp; this lineup.</div>
     <label class="field"><span>Name</span><input class="inp" id="qpName" placeholder="Full name"></label>
     <div class="row"><label class="field grow"><span>Position</span><input class="inp" id="qpPos" placeholder="e.g. SS, LF"></label>
     <label class="field" style="width:90px"><span>Number</span><input class="inp mono" id="qpNum"></label></div>
     <div class="sheet-actions"><button class="btn ghost grow" onclick="editLineup('${side}')">Back</button>
     <button class="btn seam grow" onclick="commitQuickPlayer('${side}')">Add</button></div>`);
-  setTimeout(()=>$('#qpName')?.focus(),60);
+  setTimeout(()=>{const el=$('#qpName'); if(el) el.focus();},60);
 }
 function commitQuickPlayer(side){
   const name=$('#qpName').value.trim(); if(!name){ toast('Enter a name'); return; }
-  const g=game(ui.gameId); const t=team(g[side]);
+  const g=game(activeGameId()); const t=team(g[side]);
   const p={ id:uid('p'), name, pos:$('#qpPos').value.trim(), num:$('#qpNum').value.trim(), teamId:t?t.id:null };
   DB.players.push(p); if(t) t.roster.push(p.id); g.lineups[side].push(p.id);
-  save(); editLineup(side);
+  save(); saveGame(g.id); editLineup(side);
 }
 
 /* ============================================================
    STAT ROLLUPS
 ============================================================ */
-function emptyLine(){ return {g:0,ab:0,r:0,h:0,d:0,t:0,hr:0,rbi:0,bb:0,hbp:0,sf:0,tb:0,k:0,s1:0}; }
+function emptyLine(){ return {g:0,pa:0,ab:0,r:0,h:0,d:0,t:0,hr:0,rbi:0,bb:0,hbp:0,sf:0,sac:0,tb:0,k:0,s1:0}; }
+function addLine(dst,src){ for(const k in dst) if(k!=='g') dst[k]+=(src[k]||0); }
 function applyPA(line,pa){
   const def=RESULTS[pa.result]; if(!def) return;
+  line.pa++;
   line.ab+=def.ab||0; line.tb+=def.tb||0; line.k+=def.k||0;
   if(def.hit){ line.h++; if(def.bases===1)line.s1++; if(def.bases===2)line.d++; if(def.bases===3)line.t++; if(def.bases===4)line.hr++; }
-  if(def.bb)line.bb++; if(def.hbp)line.hbp++; if(def.sf)line.sf++;
+  if(def.bb)line.bb++;
+  if(def.hbp)line.hbp++;
+  if(def.sf)line.sf++;
+  if(def.sac)line.sac++;
   line.rbi+=pa.rbi||0;
   if(pa.scored)line.r++;
 }
-// pm = a book's pa map. Defaults to the game's primary (fuller) book.
-function playerGameLine(g,side,pid,pm){
-  pm=pm||gpa(g,primaryBook(g));
-  const line=emptyLine();
-  Object.keys(pm).forEach(k=>{ const [s,p]=k.split('|'); if(s===side&&p===pid){ applyPA(line,pm[k]); } });
+/* Archived games carry a stored line; live games are computed from plays. */
+function playerGameLine(g,side,pid,book){
+  if(g.archived && g.box){
+    const st=((g.box[side]||{}).lines||{})[pid];
+    const l=emptyLine(); if(st) addLine(l,st);
+    return l;
+  }
+  book=book||primaryBook(g);
+  const pm=gpa(g,book), line=emptyLine();
+  Object.keys(pm).forEach(k=>{ const q=parseKey(k); if(q.side===side&&q.pid===pid) applyPA(line,pm[k]); });
   return line;
 }
-function teamLine(g,side,pm){
-  pm=pm||gpa(g,primaryBook(g));
+function teamLine(g,side,book){
   const line=emptyLine();
-  g.lineups[side].forEach(pid=>{ const l=playerGameLine(g,side,pid,pm); for(const kk in line) if(kk!=='g') line[kk]+=l[kk]; });
+  if(g.archived && g.box){
+    const lines=(g.box[side]||{}).lines||{};
+    Object.keys(lines).forEach(pid=>addLine(line,lines[pid]));
+    return line;
+  }
+  book=book||primaryBook(g);
+  const pm=gpa(g,book);
+  Object.keys(pm).forEach(k=>{ if(parseKey(k).side===side) applyPA(line,pm[k]); });
   return line;
 }
-function inningRuns(g,side,inn,pm){
-  pm=pm||gpa(g,primaryBook(g));
+function inningRuns(g,side,inn,book){
+  if(g.archived && g.box) return ((g.box.innings||{})[side]||[])[inn-1]||0;
+  book=book||primaryBook(g);
   let r=0;
-  g.lineups[side].forEach(pid=>{ const pa=pm[paKey(side,pid,inn)]; if(pa&&pa.scored)r++; });
+  paEntries(g,book,side,inn).forEach(e=>{ if(e.pa.scored) r++; });
   return r;
 }
-function teamHits(g,side,pm){ return teamLine(g,side,pm).h; }
-function gameScore(g,pm){ pm=pm||gpa(g,primaryBook(g)); return { away:teamScoreRuns(g,'away',pm), home:teamScoreRuns(g,'home',pm) }; }
-function teamScoreRuns(g,side,pm){ pm=pm||gpa(g,primaryBook(g)); let r=0; const innings=gameInnings(g); for(let i=1;i<=innings;i++) r+=inningRuns(g,side,i,pm); return r; }
+function teamHits(g,side,book){ return teamLine(g,side,book).h; }
+/* Errors charged to `side`'s defence = times the other team reached on an error. */
+function teamErrors(g,side,book){
+  const other = side==='away'?'home':'away';
+  if(g.archived && g.box) return (g.box[side]||{}).errors||0;
+  book=book||primaryBook(g);
+  const pm=gpa(g,book); let e=0;
+  Object.keys(pm).forEach(k=>{ if(parseKey(k).side===other && pm[k].result==='ROE') e++; });
+  return e;
+}
+const teamErrorsAgainst=teamErrors;
+function teamScoreRuns(g,side,book){
+  if(g.archived && g.box) return (g.box[side]||{}).runs||0;
+  book=book||primaryBook(g);
+  const pm=gpa(g,book); let r=0;
+  Object.keys(pm).forEach(k=>{ if(parseKey(k).side===side && pm[k].scored) r++; });
+  return r;
+}
+function gameScore(g,book){ return { away:teamScoreRuns(g,'away',book), home:teamScoreRuns(g,'home',book) }; }
 
-// live game state from the primary book: which inning, top/bottom, how many outs
-function liveState(g){
-  const pm=gpa(g,primaryBook(g));
+/* Pitching is derived from the opposing team's at-bats. */
+function pitcherLine(g,side,book){
+  const other = side==='away'?'home':'away';
+  const l={ip3:0,h:0,r:0,bb:0,k:0,hr:0,bf:0};
+  if(g.archived && g.box){ const st=(g.box[side]||{}).pitching; if(st) Object.assign(l,st); return l; }
+  book=book||primaryBook(g);
   const innings=gameInnings(g);
-  const has=(side,inn)=> g.lineups[side].some(pid=> pm[paKey(side,pid,inn)]);
-  const outsIn=(side,inn)=>{ let o=0; g.lineups[side].forEach(pid=>{ const pa=pm[paKey(side,pid,inn)]; if(pa&&RESULTS[pa.result]&&RESULTS[pa.result].out)o++; }); return o; };
+  for(let i=1;i<=innings;i++) l.ip3+=Math.min(3, inningOuts(g,book,other,i));
+  const pm=gpa(g,book);
+  Object.keys(pm).forEach(k=>{
+    if(parseKey(k).side!==other) return;
+    const pa=pm[k], def=RESULTS[pa.result]; if(!def) return;
+    l.bf++;
+    if(def.hit){ l.h++; if(def.bases===4) l.hr++; }
+    if(def.bb) l.bb++;
+    if(def.k) l.k++;
+    if(pa.scored) l.r++;
+  });
+  return l;
+}
+function fmtIP(ip3){ return Math.floor(ip3/3)+'.'+(ip3%3); }
+
+/* live game state, sequenced properly */
+function liveState(g){
+  if(g.archived) return {started:true, done:true};
+  const book=primaryBook(g), innings=gameInnings(g);
+  const has=(side,inn)=>paEntries(g,book,side,inn).length>0;
   let started=false;
   for(let i=1;i<=innings;i++){ if(has('away',i)||has('home',i)){ started=true; break; } }
   if(!started) return {started:false};
@@ -1080,81 +1850,165 @@ function liveState(g){
     if(has('home',i)){ inn=i; half='bot'; break; }
     if(has('away',i)){ inn=i; half='top'; break; }
   }
-  let outs=outsIn(half==='top'?'away':'home', inn);
-  if(outs>=3){ if(half==='top'){ half='bot'; } else { half='top'; inn++; } outs=0; }
+  let outs=inningOuts(g,book,half==='top'?'away':'home',inn);
+  if(outs>=3){ if(half==='top') half='bot'; else { half='top'; inn++; } outs=0; }
   return {started:true, inning:inn, half, outs:Math.min(outs,3)};
 }
 function liveLabel(g){
   if(g.final) return 'FINAL';
   const s=liveState(g);
   if(!s.started) return 'Not started';
+  if(s.done) return 'FINAL';
   return (s.half==='top'?'Top ':'Bot ')+s.inning+' · '+s.outs+' out'+(s.outs===1?'':'s');
 }
 
-// derived
+/* derived rates */
 function avg(l){ return l.ab? l.h/l.ab : 0; }
 function obp(l){ const d=l.ab+l.bb+l.hbp+l.sf; return d? (l.h+l.bb+l.hbp)/d : 0; }
 function slg(l){ return l.ab? l.tb/l.ab : 0; }
 function ops(l){ return obp(l)+slg(l); }
 
-/* aggregate a player's line across scope (uses each game's primary book) */
+/* Aggregate a player across a scope. Games played now means games the
+   player actually batted in — a scheduled game is not a game played. */
+let statCache={};
 function aggregate(pid, scope, teamFilter){
+  const ck=pid+'|'+scope+'|'+teamFilter;
+  if(statCache[ck]) return statCache[ck];
   const line=emptyLine();
   DB.games.forEach(g=>{
     if(scope!=='career' && g.year!=scope) return;
-    const pm=gpa(g,primaryBook(g));
     ['away','home'].forEach(side=>{
       if(teamFilter!=='all' && g[side]!==teamFilter) return;
-      if(!g.lineups[side].includes(pid)) return;
-      const l=playerGameLine(g,side,pid,pm);
-      const played = (l.ab+l.bb+l.hbp+l.sf)>0 || g.lineups[side].includes(pid);
-      if(played){ line.g++; for(const kk in line) if(kk!=='g') line[kk]+=l[kk]; }
+      if(!g.archived && !(g.lineups[side]||[]).includes(pid)) {
+        // still allow plays recorded for someone since removed from the lineup
+        const pm=gpa(g,primaryBook(g));
+        if(!Object.keys(pm).some(k=>{const q=parseKey(k);return q.side===side&&q.pid===pid;})) return;
+      }
+      const l=playerGameLine(g,side,pid,null);
+      if(l.pa<=0) return;                       // scheduled but not yet played
+      line.g++; addLine(line,l);
     });
   });
+  statCache[ck]=line;
   return line;
+}
+function aggregatePitching(pid, scope){
+  const l={ip3:0,h:0,r:0,bb:0,k:0,hr:0,bf:0,g:0};
+  DB.games.forEach(g=>{
+    if(scope!=='career' && g.year!=scope) return;
+    ['away','home'].forEach(side=>{
+      if(g.pitchers && g.pitchers[side]===pid){
+        const p=pitcherLine(g,side,null);
+        if(p.bf>0){ l.g++; ['ip3','h','r','bb','k','hr','bf'].forEach(k=>l[k]+=p[k]||0); }
+      }
+    });
+  });
+  return l;
 }
 
 /* ============================================================
-   STATS VIEW
+   ARCHIVAL — keeps the play-by-play for recent games and a permanent
+   box score for everything older, so career totals survive forever
+   without the data growing without bound.
+============================================================ */
+function buildBox(g){
+  const book=primaryBook(g), pm=gpa(g,book), innings=gameInnings(g);
+  const box={ innings:{away:[],home:[]} };
+  ['away','home'].forEach(side=>{
+    const lines={};
+    Object.keys(pm).forEach(k=>{
+      const q=parseKey(k); if(q.side!==side) return;
+      lines[q.pid]=lines[q.pid]||emptyLine();
+      applyPA(lines[q.pid], pm[k]);
+    });
+    box[side]={ teamId:g[side], runs:teamScoreRuns(g,side,book), hits:teamHits(g,side,book),
+                errors:teamErrors(g,side,book), lines,
+                pitcher:(g.pitchers||{})[side]||null, pitching:pitcherLine(g,side,book),
+                order:(g.lineups[side]||[]).slice() };
+    for(let i=1;i<=innings;i++) box.innings[side].push(inningRuns(g,side,i,book));
+  });
+  box.builtAt=Date.now();
+  return box;
+}
+function archiveGame(g){
+  if(g.archived) return false;
+  g.box=buildBox(g);
+  g.books={ away:{pa:{}}, home:{pa:{}} };
+  g.archived=true;
+  return true;
+}
+function detailedGames(){
+  return DB.games.filter(g=>!g.archived).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+}
+function archiveCandidates(){
+  const keep=DB.meta.detailKeep||DEFAULT_DETAIL_KEEP;
+  return detailedGames().slice(keep).filter(g=>g.final);
+}
+function maybeArchive(silent){
+  const list=archiveCandidates();
+  if(!list.length) return 0;
+  list.forEach(g=>{ if(archiveGame(g)) pushGame(g.id); });
+  touch(); saveLocal();
+  if(!silent) toast('Archived '+list.length+' older game'+(list.length===1?'':'s')+' — career stats kept');
+  return list.length;
+}
+function archiveNow(){
+  const list=archiveCandidates();
+  if(!list.length){ toast('Nothing to archive yet'); return; }
+  if(!confirm(`Archive ${list.length} finished game${list.length===1?'':'s'}?\n\nTheir box scores and every career/season stat are kept forever. The tap-by-tap play detail is retired and cannot be brought back.`)) return;
+  snapshotUndo('archive '+list.length+' games');
+  maybeArchive(true);
+  render(); openSettings();
+  toast('Archived '+list.length+' game'+(list.length===1?'':'s'),'Undo',undoLast);
+}
+
+/* ============================================================
+   STATS
 ============================================================ */
 function viewStats(){
   const ys=years();
-  const scopeOpts=`<option value="career">All-time</option>`+ys.map(y=>`<option value="${y}" ${ui.statScope==y?'selected':''}>${y}</option>`).join('');
-  const teamOpts=`<option value="all">All teams</option>`+DB.teams.map(t=>`<option value="${t.id}" ${ui.statTeam===t.id?'selected':''}>${esc(t.name)}</option>`).join('');
+  const scopeOpts=`<option value="career" ${ui.statScope==='career'?'selected':''}>All-time</option>`
+    +ys.map(y=>`<option value="${y}" ${ui.statScope==y?'selected':''}>${y}</option>`).join('');
+  const teamOpts=`<option value="all">All teams</option>`
+    +DB.teams.map(t=>`<option value="${esc(t.id)}" ${ui.statTeam===t.id?'selected':''}>${esc(t.name)}</option>`).join('');
 
   let h=`<div class="section-eyebrow">Statistics</div>`;
-  h+=`<div class="seg" style="margin-bottom:12px">
-      <button class="${ui.statView==='batting'?'active':''}" onclick="setStatView('batting')">Batting</button>
-      <button class="${ui.statView==='standings'?'active':''}" onclick="setStatView('standings')">Standings</button>
+  h+=`<div class="seg" style="margin-bottom:12px" role="group" aria-label="Statistics view">
+      <button aria-pressed="${ui.statView==='batting'}" onclick="setStatView('batting')">Batting</button>
+      <button aria-pressed="${ui.statView==='pitching'}" onclick="setStatView('pitching')">Pitching</button>
+      <button aria-pressed="${ui.statView==='teams'}" onclick="setStatView('teams')">Team</button>
+      <button aria-pressed="${ui.statView==='standings'}" onclick="setStatView('standings')">Standings</button>
     </div>`;
   h+=`<div class="scope-row">
-      <select class="sel" onchange="ui.statScope=this.value;render()">${scopeOpts}</select>
-      ${ui.statView==='batting'?`<select class="sel" onchange="ui.statTeam=this.value;render()">${teamOpts}</select>`:''}
+      <label class="sr-only" for="scopeSel">Season</label>
+      <select class="sel" id="scopeSel" onchange="ui.statScope=this.value;render()">${scopeOpts}</select>
+      ${ui.statView==='batting'?`<label class="sr-only" for="teamSel">Team</label>
+        <select class="sel" id="teamSel" onchange="ui.statTeam=this.value;render()">${teamOpts}</select>`:''}
     </div>`;
 
   if(ui.statView==='standings') return h+standingsTable();
+  if(ui.statView==='pitching')  return h+pitchingTable();
+  if(ui.statView==='teams')     return h+teamBattingTable();
 
-  // batting
-  const rows=DB.players.map(p=>({p, l:aggregate(p.id, ui.statScope, ui.statTeam)}))
-    .filter(r=> r.l.ab+r.l.bb+r.l.hbp+r.l.sf>0 || r.l.g>0);
-  if(!rows.length) return h+`<div class="empty"><div class="big">📊</div>No stats yet for this scope.<br>Record some games first.</div>`;
+  const rows=DB.players.map(p=>({p, l:aggregate(p.id, ui.statScope, ui.statTeam)})).filter(r=>r.l.pa>0);
+  if(!rows.length) return h+`<div class="empty"><div class="big" aria-hidden="true">📊</div>No stats yet for this scope.<br>Record some games first.</div>`;
 
   const cols=[
     ['g','G',l=>l.g],['ab','AB',l=>l.ab],['r','R',l=>l.r],['h','H',l=>l.h],
     ['d','2B',l=>l.d],['t','3B',l=>l.t],['hr','HR',l=>l.hr],['rbi','RBI',l=>l.rbi],
-    ['bb','BB',l=>l.bb],['avg','AVG',l=>avg(l)],['obp','OBP',l=>obp(l)],['slg','SLG',l=>slg(l)],['ops','OPS',l=>ops(l)]
+    ['bb','BB',l=>l.bb],['k','K',l=>l.k],
+    ['avg','AVG',l=>avg(l)],['obp','OBP',l=>obp(l)],['slg','SLG',l=>slg(l)],['ops','OPS',l=>ops(l)]
   ];
   const sc=ui.statSort;
-  const getv=(r,col)=>{ const c=cols.find(x=>x[0]===col); return c? c[2](r.l):0; };
-  rows.sort((a,b)=> (getv(b,sc.col)-getv(a,sc.col))*(sc.dir<0?1:-1));
+  sortRows(rows,cols,sc);
 
-  h+=`<div class="stats-scroll"><table class="stats"><thead><tr>
-    <th class="lname" onclick="sortStat('name')">Player</th>`;
-  cols.forEach(c=> h+=`<th onclick="sortStat('${c[0]}')">${c[1]}${sc.col===c[0]?(sc.dir<0?' ▼':' ▲'):''}</th>`);
+  h+=`<div class="stats-scroll" id="statsScroll"><table class="stats"><caption class="sr-only">Batting statistics</caption><thead><tr>
+    <th scope="col" class="lname" aria-sort="${ariaSort(sc,'name')}"><button onclick="sortStat('name')">Player${sortMark(sc,'name')}</button></th>`;
+  cols.forEach(c=> h+=`<th scope="col" aria-sort="${ariaSort(sc,c[0])}"><button onclick="sortStat('${c[0]}')">${c[1]}${sortMark(sc,c[0])}</button></th>`);
   h+=`</tr></thead><tbody>`;
   rows.forEach(r=>{
     const t=team(r.p.teamId);
-    h+=`<tr><td class="lname">${esc(r.p.name)}<div class="tag">${esc(t?t.name:'')}</div></td>`;
+    h+=`<tr><td class="lname"><button onclick="openPlayerCard('${esc(r.p.id)}')">${esc(r.p.name)}<div class="tag">${esc(t?t.name:'')}</div></button></td>`;
     cols.forEach(c=>{
       const v=c[2](r.l);
       const isRate=['avg','obp','slg','ops'].includes(c[0]);
@@ -1163,11 +2017,73 @@ function viewStats(){
     h+=`</tr>`;
   });
   h+=`</tbody></table></div>`;
+  h+=`<div class="hint">Tap a name for that player's career card and game log.</div>`;
   h+=`<button class="btn block ghost sm" style="margin-top:12px" onclick="exportStatsCSV()">⤓ Export CSV</button>`;
   return h;
 }
+function sortRows(rows,cols,sc){
+  if(sc.col==='name'){ rows.sort((a,b)=>a.p.name.localeCompare(b.p.name)*(sc.dir<0?-1:1)); return; }
+  const c=cols.find(x=>x[0]===sc.col);
+  const f=c?c[2]:null;
+  if(!f){ rows.sort((a,b)=>a.p.name.localeCompare(b.p.name)); return; }
+  rows.sort((a,b)=>(f(b.l)-f(a.l))*(sc.dir<0?1:-1) || a.p.name.localeCompare(b.p.name));
+}
+function sortMark(sc,col){ return sc.col===col?(sc.dir<0?' ▼':' ▲'):''; }
+function ariaSort(sc,col){ return sc.col===col?(sc.dir<0?'descending':'ascending'):'none'; }
 function setStatView(v){ ui.statView=v; render(); }
-function sortStat(col){ if(col==='name'){ ui.statSort={col:'name',dir:1}; } else { if(ui.statSort.col===col) ui.statSort.dir*=-1; else ui.statSort={col,dir:-1}; } render(); }
+function sortStat(col){
+  if(ui.statSort.col===col) ui.statSort.dir*=-1;
+  else ui.statSort={col, dir: col==='name'?1:-1};
+  render();
+}
+
+function pitchingTable(){
+  const rows=DB.players.map(p=>({p,l:aggregatePitching(p.id, ui.statScope)})).filter(r=>r.l.bf>0);
+  if(!rows.length) return `<div class="empty"><div class="big" aria-hidden="true">🥎</div>No pitching recorded.<br>Set each game's pitcher from the game menu (⋯).</div>`;
+  rows.sort((a,b)=>b.l.ip3-a.l.ip3);
+  let h=`<div class="stats-scroll" id="statsScroll"><table class="stats"><caption class="sr-only">Pitching statistics</caption><thead><tr>
+    <th scope="col" class="lname">Pitcher</th><th scope="col">G</th><th scope="col">IP</th><th scope="col">BF</th>
+    <th scope="col">H</th><th scope="col">R</th><th scope="col">BB</th><th scope="col">K</th><th scope="col">HR</th><th scope="col">R/G</th></tr></thead><tbody>`;
+  rows.forEach(r=>{
+    const t=team(r.p.teamId), l=r.l;
+    h+=`<tr><td class="lname"><button onclick="openPlayerCard('${esc(r.p.id)}')">${esc(r.p.name)}<div class="tag">${esc(t?t.name:'')}</div></button></td>
+      <td>${l.g}</td><td>${fmtIP(l.ip3)}</td><td>${l.bf}</td><td>${l.h}</td><td>${l.r}</td>
+      <td>${l.bb}</td><td>${l.k}</td><td>${l.hr}</td><td class="hl">${l.g?(l.r/l.g).toFixed(1):'—'}</td></tr>`;
+  });
+  h+=`</tbody></table></div><div class="hint">Slow-pitch pitching is charged to whoever is set as that game's pitcher. Earned runs aren't tracked — R/G is the useful number here.</div>`;
+  return h;
+}
+
+function teamBattingTable(){
+  const scope=ui.statScope;
+  const rows=DB.teams.map(t=>{
+    const line=emptyLine(); let gp=0;
+    DB.games.forEach(g=>{
+      if(scope!=='career' && g.year!=scope) return;
+      ['away','home'].forEach(side=>{
+        if(g[side]!==t.id) return;
+        const l=teamLine(g,side,null);
+        if(l.pa>0){ gp++; addLine(line,l); }
+      });
+    });
+    line.g=gp;
+    return {t,l:line};
+  }).filter(r=>r.l.g>0);
+  if(!rows.length) return `<div class="empty"><div class="big" aria-hidden="true">📋</div>No team batting yet for this scope.</div>`;
+  rows.sort((a,b)=>ops(b.l)-ops(a.l));
+  let h=`<div class="stats-scroll" id="statsScroll"><table class="stats"><caption class="sr-only">Team batting</caption><thead><tr>
+    <th scope="col" class="lname">Team</th><th scope="col">G</th><th scope="col">AB</th><th scope="col">R</th><th scope="col">H</th>
+    <th scope="col">HR</th><th scope="col">RBI</th><th scope="col">BB</th><th scope="col">R/G</th>
+    <th scope="col">AVG</th><th scope="col">OBP</th><th scope="col">OPS</th></tr></thead><tbody>`;
+  rows.forEach(r=>{
+    const l=r.l;
+    h+=`<tr><td class="lname">${esc(r.t.name)}</td><td>${l.g}</td><td>${l.ab}</td><td>${l.r}</td><td>${l.h}</td>
+      <td>${l.hr}</td><td>${l.rbi}</td><td>${l.bb}</td><td class="hl">${(l.r/l.g).toFixed(1)}</td>
+      <td>${fmt3(avg(l))}</td><td>${fmt3(obp(l))}</td><td class="hl">${fmt3(ops(l))}</td></tr>`;
+  });
+  h+=`</tbody></table></div>`;
+  return h;
+}
 
 function standingsTable(){
   const scope=ui.statScope;
@@ -1176,8 +2092,8 @@ function standingsTable(){
   DB.games.forEach(g=>{
     if(scope!=='career' && g.year!=scope) return;
     if(!g.final) return;
-    const s=gameScore(g);
     if(!tbl[g.away]||!tbl[g.home]) return;
+    const s=gameScore(g,null);
     tbl[g.away].rf+=s.away; tbl[g.away].ra+=s.home;
     tbl[g.home].rf+=s.home; tbl[g.home].ra+=s.away;
     if(s.away>s.home){ tbl[g.away].w++; tbl[g.home].l++; }
@@ -1185,26 +2101,209 @@ function standingsTable(){
     else { tbl[g.away].tie++; tbl[g.home].tie++; }
   });
   const rows=Object.values(tbl).filter(r=>r.w+r.l+r.tie>0);
-  if(!rows.length) return `<div class="empty"><div class="big">🏆</div>No final games yet.<br>Mark games <b>FINAL</b> to build standings.</div>`;
-  rows.sort((a,b)=> (b.w-b.l)-(a.w-a.l) || (b.rf-b.ra)-(a.rf-a.ra));
-  let h=`<div class="stats-scroll"><table class="stats standings"><thead><tr>
-    <th class="lname">Team</th><th>W</th><th>L</th><th>T</th><th>RF</th><th>RA</th><th>DIFF</th></tr></thead><tbody>`;
+  if(!rows.length) return `<div class="empty"><div class="big" aria-hidden="true">🏆</div>No final games yet.<br>Mark games <b>FINAL</b> to build standings.</div>`;
+  const pct=r=>{ const n=r.w+r.l+r.tie; return n? (r.w+r.tie*0.5)/n : 0; };
+  rows.sort((a,b)=> pct(b)-pct(a) || (b.w-b.l)-(a.w-a.l) || (b.rf-b.ra)-(a.rf-a.ra));
+  const lead=rows[0];
+  let h=`<div class="stats-scroll" id="statsScroll"><table class="stats standings"><caption class="sr-only">Standings</caption><thead><tr>
+    <th scope="col" class="lname">Team</th><th scope="col">W</th><th scope="col">L</th><th scope="col">T</th>
+    <th scope="col">PCT</th><th scope="col">GB</th><th scope="col">RF</th><th scope="col">RA</th><th scope="col">DIFF</th></tr></thead><tbody>`;
   rows.forEach(r=>{
     const diff=r.rf-r.ra;
+    const gb=((lead.w-r.w)+(r.l-lead.l))/2;
     h+=`<tr><td class="lname">${esc(r.t.name)}</td><td>${r.w}</td><td>${r.l}</td><td>${r.tie||0}</td>
+      <td class="hl">${fmt3(pct(r))}</td><td>${gb<=0?'—':gb.toFixed(1)}</td>
       <td>${r.rf}</td><td>${r.ra}</td><td class="${diff>=0?'':'hl'}">${diff>0?'+':''}${diff}</td></tr>`;
   });
-  h+=`</tbody></table></div>`;
+  h+=`</tbody></table></div><div class="hint">Ties count as half a win. Only games marked FINAL are counted.</div>`;
   return h;
 }
+
+/* Spreadsheets treat a leading = + - @ as a formula. Neutralise it. */
+function csvCell(x){
+  let s=String(x==null?'':x);
+  if(/^[=+\-@\t\r]/.test(s)) s="'"+s;
+  return '"'+s.replace(/"/g,'""')+'"';
+}
 function exportStatsCSV(){
-  const rows=DB.players.map(p=>({p,l:aggregate(p.id,ui.statScope,ui.statTeam)})).filter(r=>r.l.g>0);
-  const head=['Player','Team','G','AB','R','H','2B','3B','HR','RBI','BB','HBP','SF','AVG','OBP','SLG','OPS'];
-  const lines=[head.join(',')];
-  rows.forEach(r=>{const t=team(r.p.teamId);const l=r.l;
-    lines.push([r.p.name,t?t.name:'',l.g,l.ab,l.r,l.h,l.d,l.t,l.hr,l.rbi,l.bb,l.hbp,l.sf,fmt3(avg(l)),fmt3(obp(l)),fmt3(slg(l)),fmt3(ops(l))].map(x=>`"${String(x).replace(/"/g,'""')}"`).join(','));
+  const rows=DB.players.map(p=>({p,l:aggregate(p.id,ui.statScope,ui.statTeam)})).filter(r=>r.l.pa>0);
+  const head=['Player','Team','G','PA','AB','R','H','2B','3B','HR','RBI','BB','HBP','SF','K','AVG','OBP','SLG','OPS'];
+  const lines=[head.map(csvCell).join(',')];
+  rows.forEach(r=>{ const t=team(r.p.teamId), l=r.l;
+    lines.push([r.p.name,t?t.name:'',l.g,l.pa,l.ab,l.r,l.h,l.d,l.t,l.hr,l.rbi,l.bb,l.hbp,l.sf,l.k,
+      fmt3(avg(l)),fmt3(obp(l)),fmt3(slg(l)),fmt3(ops(l))].map(csvCell).join(','));
   });
-  download(`stats_${ui.statScope}.csv`, lines.join('\n'));
+  download(`stats_${ui.statScope}.csv`, lines.join('\r\n'));
+}
+
+/* ============================================================
+   BOX SCORE
+============================================================ */
+function openBoxScore(gid){
+  const g=game(gid); if(!g) return;
+  const aw=team(g.away), hm=team(g.home);
+  const innings=Math.max(gameInnings(g),(((g.box||{}).innings||{}).away||[]).length||0);
+  const s=gameScore(g,null);
+  let h=`<div class="sh-sub">${esc(g.date||'')}${g.note?' · '+esc(g.note):''} · ${esc(liveLabel(g))}${g.archived?' · archived':''}</div>`;
+
+  h+=`<table class="linescore mono" style="margin-bottom:14px"><thead><tr><th scope="col" style="text-align:left;padding-left:8px">Team</th>`;
+  for(let i=1;i<=innings;i++) h+=`<th scope="col">${i}</th>`;
+  h+=`<th scope="col" class="rhe">R</th><th scope="col" class="rhe">H</th><th scope="col" class="rhe">E</th></tr></thead><tbody>`;
+  [['away',aw],['home',hm]].forEach(([side,t])=>{
+    h+=`<tr><th scope="row" class="tm" style="font-weight:600">${esc(t?t.name:side)}</th>`;
+    for(let i=1;i<=innings;i++) h+=`<td>${inningRuns(g,side,i,null)||''}</td>`;
+    h+=`<td class="rhe">${teamScoreRuns(g,side,null)}</td><td class="rhe">${teamHits(g,side,null)}</td><td class="rhe">${teamErrors(g,side,null)}</td></tr>`;
+  });
+  h+=`</tbody></table>`;
+
+  ['away','home'].forEach(side=>{
+    const t=team(g[side]);
+    const order = g.archived && g.box ? ((g.box[side]||{}).order||Object.keys(((g.box[side]||{}).lines)||{}))
+                                      : (g.lineups[side]||[]);
+    const seen=new Set(); const list=[];
+    order.forEach(pid=>{ if(!seen.has(pid)){ seen.add(pid); list.push(pid); } });
+    const tot=teamLine(g,side,null);
+    h+=`<div class="bs-title">${esc(t?t.name:side)} batting</div>`;
+    h+=`<div class="stats-scroll"><table class="stats"><thead><tr>
+      <th scope="col" class="lname">Batter</th><th scope="col">AB</th><th scope="col">R</th><th scope="col">H</th>
+      <th scope="col">RBI</th><th scope="col">BB</th><th scope="col">K</th><th scope="col">AVG</th></tr></thead><tbody>`;
+    let any=false;
+    list.forEach(pid=>{
+      const l=playerGameLine(g,side,pid,null);
+      if(l.pa<=0) return;
+      any=true;
+      h+=`<tr><td class="lname">${esc(pname(pid))}</td><td>${l.ab}</td><td>${l.r}</td><td>${l.h}</td>
+        <td>${l.rbi}</td><td>${l.bb}</td><td>${l.k}</td><td>${fmt3(avg(l))}</td></tr>`;
+    });
+    if(!any) h+=`<tr><td class="lname muted" colspan="8">No at-bats recorded.</td></tr>`;
+    h+=`</tbody><tfoot><tr><td class="lname">Totals</td><td>${tot.ab}</td><td>${tot.r}</td><td>${tot.h}</td>
+      <td>${tot.rbi}</td><td>${tot.bb}</td><td>${tot.k}</td><td>${fmt3(avg(tot))}</td></tr></tfoot></table></div>`;
+    const pit=(g.pitchers||{})[side] || ((g.box||{})[side]||{}).pitcher;
+    if(pit){
+      const pl=pitcherLine(g,side,null);
+      h+=`<div class="hint"><b>${esc(pname(pit))}</b> — ${fmtIP(pl.ip3)} IP, ${pl.h} H, ${pl.r} R, ${pl.bb} BB, ${pl.k} K</div>`;
+    }
+  });
+
+  h+=`<div class="sheet-actions">
+    <button class="btn ghost grow" onclick="closeSheet()">Close</button>
+    <button class="btn seam grow" onclick="shareBox('${esc(gid)}')">Copy as text</button></div>`;
+  openSheet((aw?aw.name:'Away')+' @ '+(hm?hm.name:'Home'), h);
+}
+function boxText(g){
+  const aw=team(g.away), hm=team(g.home);
+  const innings=gameInnings(g);
+  const pad=(s,n)=>String(s).padEnd(n).slice(0,n);
+  const lpad=(s,n)=>String(s).padStart(n);
+  let out=`${aw?aw.name:'Away'} @ ${hm?hm.name:'Home'}\n${g.date||''}${g.note?' · '+g.note:''} · ${liveLabel(g)}\n\n`;
+  out+=pad('',14)+Array.from({length:innings},(_,i)=>lpad(i+1,3)).join('')+lpad('R',4)+lpad('H',3)+lpad('E',3)+'\n';
+  ['away','home'].forEach(side=>{
+    const t=team(g[side]);
+    out+=pad(t?t.name:side,14);
+    for(let i=1;i<=innings;i++) out+=lpad(inningRuns(g,side,i,null),3);
+    out+=lpad(teamScoreRuns(g,side,null),4)+lpad(teamHits(g,side,null),3)+lpad(teamErrors(g,side,null),3)+'\n';
+  });
+  ['away','home'].forEach(side=>{
+    const t=team(g[side]);
+    out+=`\n${t?t.name:side}\n`+pad('',18)+lpad('AB',3)+lpad('R',3)+lpad('H',3)+lpad('RBI',5)+lpad('BB',4)+'\n';
+    const order = g.archived&&g.box ? ((g.box[side]||{}).order||[]) : (g.lineups[side]||[]);
+    order.forEach(pid=>{
+      const l=playerGameLine(g,side,pid,null);
+      if(l.pa<=0) return;
+      out+=pad(pname(pid),18)+lpad(l.ab,3)+lpad(l.r,3)+lpad(l.h,3)+lpad(l.rbi,5)+lpad(l.bb,4)+'\n';
+    });
+    const pit=(g.pitchers||{})[side];
+    if(pit){ const pl=pitcherLine(g,side,null);
+      out+=`P: ${pname(pit)} — ${fmtIP(pl.ip3)} IP, ${pl.h} H, ${pl.r} R, ${pl.bb} BB, ${pl.k} K\n`; }
+  });
+  return out;
+}
+function shareBox(gid){
+  const g=game(gid); if(!g) return;
+  const txt=boxText(g);
+  const done=()=>toast('Box score copied');
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(done).catch(()=>showBoxText(txt));
+  } else showBoxText(txt);
+}
+function showBoxText(txt){
+  openSheet('Box score text',`<div class="sh-sub">Copy this and paste it wherever you like.</div>
+    <pre class="share">${esc(txt)}</pre>
+    <div class="sheet-actions"><button class="btn block" onclick="closeSheet()">Close</button></div>`);
+}
+
+/* ============================================================
+   PLAYER CARD
+============================================================ */
+function openPlayerCard(pid){
+  const p=player(pid); if(!p) return;
+  const t=team(p.teamId);
+  const career=aggregate(pid,'career','all');
+  const pitch=aggregatePitching(pid,'career');
+  let h=`<div class="sh-sub">${esc(t?t.name:'No team')}${p.pos?' · '+esc(p.pos):''}${p.num?' · #'+esc(p.num):''}</div>`;
+
+  h+=`<div class="group-label">Career</div>
+    <div class="statline">
+      <div class="statbox"><div class="n">${fmt3(avg(career))}</div><div class="l">AVG</div></div>
+      <div class="statbox"><div class="n">${fmt3(obp(career))}</div><div class="l">OBP</div></div>
+      <div class="statbox"><div class="n">${fmt3(slg(career))}</div><div class="l">SLG</div></div>
+      <div class="statbox"><div class="n">${fmt3(ops(career))}</div><div class="l">OPS</div></div>
+    </div>
+    <div class="card card-pad">
+      <div class="kv"><span class="k">Games</span><span class="v">${career.g}</span></div>
+      <div class="kv"><span class="k">Plate appearances</span><span class="v">${career.pa}</span></div>
+      <div class="kv"><span class="k">At bats</span><span class="v">${career.ab}</span></div>
+      <div class="kv"><span class="k">Hits</span><span class="v">${career.h}</span></div>
+      <div class="kv"><span class="k">2B / 3B / HR</span><span class="v">${career.d} / ${career.t} / ${career.hr}</span></div>
+      <div class="kv"><span class="k">Runs / RBI</span><span class="v">${career.r} / ${career.rbi}</span></div>
+      <div class="kv"><span class="k">Walks / HBP</span><span class="v">${career.bb} / ${career.hbp}</span></div>
+      <div class="kv"><span class="k">Strikeouts</span><span class="v">${career.k}</span></div>
+    </div>`;
+
+  const ys=years().filter(y=>aggregate(pid,y,'all').pa>0);
+  if(ys.length){
+    h+=`<div class="group-label">Season by season</div><div class="stats-scroll"><table class="stats"><thead><tr>
+      <th scope="col" class="lname">Year</th><th scope="col">G</th><th scope="col">AB</th><th scope="col">H</th>
+      <th scope="col">HR</th><th scope="col">RBI</th><th scope="col">AVG</th><th scope="col">OPS</th></tr></thead><tbody>`;
+    ys.forEach(y=>{ const l=aggregate(pid,y,'all');
+      h+=`<tr><td class="lname">${y}</td><td>${l.g}</td><td>${l.ab}</td><td>${l.h}</td><td>${l.hr}</td>
+        <td>${l.rbi}</td><td>${fmt3(avg(l))}</td><td class="hl">${fmt3(ops(l))}</td></tr>`; });
+    h+=`</tbody></table></div>`;
+  }
+
+  if(pitch.bf>0){
+    h+=`<div class="group-label">Pitching (career)</div><div class="card card-pad">
+      <div class="kv"><span class="k">Games</span><span class="v">${pitch.g}</span></div>
+      <div class="kv"><span class="k">Innings</span><span class="v">${fmtIP(pitch.ip3)}</span></div>
+      <div class="kv"><span class="k">H / R / BB / K</span><span class="v">${pitch.h} / ${pitch.r} / ${pitch.bb} / ${pitch.k}</span></div>
+      <div class="kv"><span class="k">Runs per game</span><span class="v">${pitch.g?(pitch.r/pitch.g).toFixed(1):'—'}</span></div></div>`;
+  }
+
+  const log=[];
+  DB.games.forEach(g=>{
+    ['away','home'].forEach(side=>{
+      const l=playerGameLine(g,side,pid,null);
+      if(l.pa>0) log.push({g,side,l});
+    });
+  });
+  log.sort((a,b)=>(b.g.date||'').localeCompare(a.g.date||''));
+  if(log.length){
+    h+=`<div class="group-label">Game log (${log.length})</div><div class="stats-scroll" style="max-height:44vh"><table class="stats"><thead><tr>
+      <th scope="col" class="lname">Game</th><th scope="col">AB</th><th scope="col">R</th><th scope="col">H</th>
+      <th scope="col">HR</th><th scope="col">RBI</th><th scope="col">BB</th></tr></thead><tbody>`;
+    log.slice(0,60).forEach(row=>{
+      const opp=team(row.g[row.side==='away'?'home':'away']);
+      h+=`<tr><td class="lname"><button onclick="closeSheet();openBoxScore('${esc(row.g.id)}')">
+          ${esc(row.g.date||'')}<div class="tag">${row.side==='away'?'@ ':'vs '}${esc(opp?opp.name:'?')}${row.g.archived?' · archived':''}</div></button></td>
+        <td>${row.l.ab}</td><td>${row.l.r}</td><td>${row.l.h}</td><td>${row.l.hr}</td><td>${row.l.rbi}</td><td>${row.l.bb}</td></tr>`;
+    });
+    h+=`</tbody></table></div>`;
+    if(log.length>60) h+=`<div class="hint">Showing the 60 most recent games.</div>`;
+  }
+  h+=`<div class="sheet-actions">
+    <button class="btn ghost grow" onclick="closeSheet()">Close</button>
+    <button class="btn seam grow" onclick="closeSheet();editPlayerSheet('${esc(pid)}')">Edit player</button></div>`;
+  openSheet(p.name, h);
 }
 
 /* ============================================================
@@ -1214,52 +2313,56 @@ function viewRoster(){
   let h=`<div class="section-eyebrow">League Roster</div>`;
   h+=`<button class="btn block seam" onclick="addTeamSheet()">＋ New Team</button>`;
   if(!DB.teams.length){
-    h+=`<div class="empty"><div class="big">👥</div>No teams yet.<br>Add the teams in your league.</div>`;
+    h+=`<div class="empty"><div class="big" aria-hidden="true">👥</div>No teams yet.<br>Add the teams in your league.</div>`;
     return h;
   }
   DB.teams.forEach(t=>{
     h+=`<div class="card"><div class="card-pad row">
-      <div class="avatar">${esc(initials(t.name))}</div>
+      <div class="avatar" aria-hidden="true">${esc(initials(t.name))}</div>
       <div class="grow"><div style="font-size:16px;font-weight:600">${esc(t.name)}</div>
         <div class="tag">${t.roster.length} player${t.roster.length===1?'':'s'}</div></div>
-      <button class="btn sm ghost" onclick="addPlayerSheet('${t.id}')">＋ Player</button>
+      <button class="btn sm ghost" onclick="addPlayerSheet('${esc(t.id)}')">＋ Player</button>
       </div>`;
     if(t.roster.length){
       h+=`<div>`;
       t.roster.forEach(pid=>{ const p=player(pid); if(!p) return;
-        h+=`<div class="list-item" onclick="editPlayerSheet('${pid}')">
-          <div class="avatar" style="background:var(--paper-2);color:var(--field);font-size:12px">${esc(p.num||initials(p.name))}</div>
-          <div class="grow"><div style="font-weight:600">${esc(p.name)}</div><div class="tag">${esc(p.pos||'')}</div></div>
-          <span class="linkbtn">edit</span></div>`;
+        const l=aggregate(pid,'career','all');
+        h+=`<button class="list-item" onclick="openPlayerCard('${esc(pid)}')">
+          <div class="avatar" style="background:var(--paper-2);color:var(--field);font-size:12px" aria-hidden="true">${esc(p.num||initials(p.name))}</div>
+          <div class="grow"><div style="font-weight:600">${esc(p.name)}</div>
+            <div class="tag">${esc(p.pos||'')}${l.pa>0?(p.pos?' · ':'')+l.g+'G · '+fmt3(avg(l))+' AVG':''}</div></div>
+          <span class="linkbtn">card ›</span></button>`;
       });
       h+=`</div>`;
     }
-    h+=`<div class="card-pad" style="border-top:1px solid var(--grid-soft)"><button class="linkbtn danger" onclick="deleteTeam('${t.id}')">Delete team</button></div></div>`;
+    h+=`<div class="card-pad" style="border-top:1px solid var(--grid-soft)"><button class="linkbtn danger" onclick="deleteTeam('${esc(t.id)}')">Delete team</button></div></div>`;
   });
   h+=`<div class="fab-note">Players carry stats across every season automatically.</div>`;
   return h;
 }
 function addTeamSheet(){
-  openSheet(`<h2>New Team</h2><div class="sh-sub">Add a team to your league.</div>
+  openSheet('New Team',`<div class="sh-sub">Add a team to your league.</div>
     <label class="field"><span>Team name</span><input class="inp" id="tName" placeholder="e.g. Wildcats"></label>
     <div class="sheet-actions"><button class="btn ghost grow" onclick="closeSheet()">Cancel</button>
     <button class="btn seam grow" onclick="commitTeam()">Add team</button></div>`);
-  setTimeout(()=>$('#tName')?.focus(),60);
+  setTimeout(()=>{const el=$('#tName'); if(el) el.focus();},60);
 }
 function commitTeam(){ const n=$('#tName').value.trim(); if(!n){toast('Enter a name');return;} DB.teams.push({id:uid('t'),name:n,roster:[]}); save(); closeSheet(); render(); }
 function deleteTeam(id){
   if(!confirm('Delete this team? Its players stay in the league but lose their team tag. Games involving it are kept.')) return;
+  snapshotUndo('delete a team');
   DB.players.forEach(p=>{ if(p.teamId===id) p.teamId=null; });
-  DB.teams=DB.teams.filter(t=>t.id!==id); save(); render();
+  DB.teams=DB.teams.filter(t=>t.id!==id);
+  save(); render(); toast('Team deleted','Undo',undoLast);
 }
 function addPlayerSheet(teamId){
-  openSheet(`<h2>New Player</h2><div class="sh-sub">${esc(team(teamId)?.name||'')}</div>
+  openSheet('New Player',`<div class="sh-sub">${esc(team(teamId)?team(teamId).name:'')}</div>
     <label class="field"><span>Name</span><input class="inp" id="pName" placeholder="Full name"></label>
     <div class="row"><label class="field grow"><span>Position</span><input class="inp" id="pPos" placeholder="e.g. SS, P, LF"></label>
     <label class="field" style="width:92px"><span>Number</span><input class="inp mono" id="pNum"></label></div>
     <div class="sheet-actions"><button class="btn ghost grow" onclick="closeSheet()">Cancel</button>
-    <button class="btn seam grow" onclick="commitPlayer('${teamId}')">Add player</button></div>`);
-  setTimeout(()=>$('#pName')?.focus(),60);
+    <button class="btn seam grow" onclick="commitPlayer('${esc(teamId)}')">Add player</button></div>`);
+  setTimeout(()=>{const el=$('#pName'); if(el) el.focus();},60);
 }
 function commitPlayer(teamId){
   const n=$('#pName').value.trim(); if(!n){toast('Enter a name');return;}
@@ -1267,19 +2370,20 @@ function commitPlayer(teamId){
   DB.players.push(p); const t=team(teamId); if(t) t.roster.push(p.id); save(); closeSheet(); render();
 }
 function editPlayerSheet(pid){
-  const p=player(pid);
-  const teamOpts=DB.teams.map(t=>`<option value="${t.id}" ${p.teamId===t.id?'selected':''}>${esc(t.name)}</option>`).join('');
-  openSheet(`<h2>Edit Player</h2><div class="sh-sub">Stats follow this player across all seasons.</div>
+  const p=player(pid); if(!p) return;
+  const teamOpts=`<option value="">— no team —</option>`+DB.teams.map(t=>`<option value="${esc(t.id)}" ${p.teamId===t.id?'selected':''}>${esc(t.name)}</option>`).join('');
+  openSheet('Edit Player',`<div class="sh-sub">Stats follow this player across all seasons.</div>
     <label class="field"><span>Name</span><input class="inp" id="epName" value="${esc(p.name)}"></label>
     <div class="row"><label class="field grow"><span>Position</span><input class="inp" id="epPos" value="${esc(p.pos||'')}"></label>
     <label class="field" style="width:92px"><span>Number</span><input class="inp mono" id="epNum" value="${esc(p.num||'')}"></label></div>
     <label class="field"><span>Team</span><select class="sel" id="epTeam">${teamOpts}</select></label>
-    <div class="sheet-actions"><button class="btn ghost" onclick="deletePlayer('${pid}')"><span class="danger">Delete</span></button>
-    <button class="btn seam grow" onclick="savePlayer('${pid}')">Save</button></div>`);
+    <div class="sheet-actions"><button class="btn ghost" onclick="deletePlayer('${esc(pid)}')"><span class="danger">Delete</span></button>
+    <button class="btn seam grow" onclick="savePlayer('${esc(pid)}')">Save</button></div>`);
 }
 function savePlayer(pid){
-  const p=player(pid); p.name=$('#epName').value.trim()||p.name; p.pos=$('#epPos').value.trim(); p.num=$('#epNum').value.trim();
-  const newTeam=$('#epTeam').value;
+  const p=player(pid); if(!p) return;
+  p.name=$('#epName').value.trim()||p.name; p.pos=$('#epPos').value.trim(); p.num=$('#epNum').value.trim();
+  const newTeam=$('#epTeam').value||null;
   if(newTeam!==p.teamId){
     const old=team(p.teamId); if(old) old.roster=old.roster.filter(x=>x!==pid);
     const nt=team(newTeam); if(nt && !nt.roster.includes(pid)) nt.roster.push(pid);
@@ -1289,41 +2393,50 @@ function savePlayer(pid){
 }
 function deletePlayer(pid){
   if(!confirm('Delete this player? Their stats and any scoring tied to them will be lost.')) return;
+  snapshotUndo('delete a player');
   const p=player(pid); const t=team(p.teamId); if(t) t.roster=t.roster.filter(x=>x!==pid);
   DB.players=DB.players.filter(x=>x.id!==pid);
-  DB.games.forEach(g=>{ ['away','home'].forEach(s=>{ g.lineups[s]=g.lineups[s].filter(x=>x!==pid); }); BOOKS.forEach(bk=>{ const pm=gpa(g,bk); Object.keys(pm).forEach(k=>{ if(k.split('|')[1]===pid) delete pm[k]; }); }); });
-  save(); closeSheet(); render();
+  const touched=[];
+  DB.games.forEach(g=>{
+    let hit=false;
+    ['away','home'].forEach(s=>{
+      if(g.lineups[s].includes(pid)){ g.lineups[s]=g.lineups[s].filter(x=>x!==pid); hit=true; }
+      if(g.pitchers && g.pitchers[s]===pid){ g.pitchers[s]=null; hit=true; }
+    });
+    BOOKS.forEach(bk=>{ const pm=gpa(g,bk);
+      Object.keys(pm).forEach(k=>{ if(parseKey(k).pid===pid){ delete pm[k]; hit=true; } }); });
+    if(hit) touched.push(g.id);
+  });
+  save(); touched.forEach(pushGame);
+  closeSheet(); render(); toast('Player deleted','Undo',undoLast);
 }
 
 /* ============================================================
-   SETTINGS / BACKUP
+   SETTINGS / SCHEDULE / BACKUP
 ============================================================ */
 $('#menuBtn').addEventListener('click', openSettings);
 function openSettings(){
-  const teamOpts=DB.teams.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('');
-  const today=new Date().toISOString().slice(0,10);
+  const teamOpts=DB.teams.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('');
+  const today=todayStr();
   const season=curSeason();
 
-  // schedule rows for the current season
   const sched=DB.games.filter(g=>g.year===season).sort((a,b)=>(a.date||'').localeCompare(b.date||''));
-  let schedRows = sched.length
+  const schedRows = sched.length
     ? sched.map(g=>{
         const aw=team(g.away), hm=team(g.home);
         return `<div class="list-item" style="padding:9px 12px">
           <div class="grow"><div style="font-size:13px;font-weight:600">${esc(aw?aw.name:'?')} <span class="muted">@</span> ${esc(hm?hm.name:'?')}</div>
-          <div class="tag">${esc(g.date||'TBD')}${g.note?' · '+esc(g.note):''}${g.final?' · FINAL':''}</div></div>
-          <button class="linkbtn" onclick="openGame('${g.id}');closeSheet()">open</button>
-          <button class="linkbtn danger" onclick="deleteScheduled('${g.id}')">✕</button></div>`;
+          <div class="tag">${esc(g.date||'TBD')}${g.note?' · '+esc(g.note):''}${g.final?' · FINAL':''}${g.archived?' · archived':''}</div></div>
+          <button class="linkbtn" onclick="closeSheet();openGame('${esc(g.id)}')">open</button>
+          <button class="linkbtn danger" onclick="deleteScheduled('${esc(g.id)}')" aria-label="Delete this game">✕</button></div>`;
       }).join('')
     : `<div class="hint" style="padding:10px 2px">No games scheduled for ${season} yet.</div>`;
 
-  // cloud status text
   const cfg=cloudConfigured();
-  const cloudLine = !cfg
-      ? 'Add your Firebase config in the code to turn on cloud sync.'
-      : 'Syncing automatically. Every device running this app shares one scorebook. A device with no data can never overwrite the cloud.';
+  const nDetail=detailedGames().length, nArch=DB.games.filter(g=>g.archived).length;
+  const nPending=archiveCandidates().length;
 
-  openSheet(`<h2>Settings</h2><div class="sh-sub">League, season, schedule & sync.</div>
+  openSheet('Settings',`<div class="sh-sub">League, season, schedule, sync &amp; backup.</div>
 
     <div class="group-label">League</div>
     <label class="field"><span>League name (subtitle)</span><input class="inp" id="stLeague" value="${esc(DB.meta.league||'')}"></label>
@@ -1336,7 +2449,7 @@ function openSettings(){
       <div class="grow"></div>
       <button class="btn sm" onclick="advanceSeason()">Advance to ${season+1} →</button>
     </div>
-    <div class="hint">Advancing keeps every team and player — it just starts a fresh season. New games default to the current season; past seasons stay in Stats &amp; the all-time totals.</div>
+    <div class="hint">Advancing keeps every team and player — it just starts a fresh season. New games default to the current season; past seasons stay in Stats and in the all-time totals.</div>
     <div class="row" style="gap:8px;margin-top:8px">
       <label class="field grow" style="margin:0"><span>Set season manually</span><input class="inp mono" id="stSeason" value="${season}"></label>
       <button class="btn ghost sm" style="align-self:flex-end" onclick="setSeasonManual()">Set</button>
@@ -1347,30 +2460,48 @@ function openSettings(){
       ? `<div class="hint">Add at least two teams (Teams tab) to build a schedule.</div>`
       : `<div class="card" style="margin-bottom:10px"><div style="max-height:34vh;overflow:auto">${schedRows}</div></div>
          <div class="row" style="gap:6px">
-           <select class="sel" id="scAway" style="flex:1">${teamOpts}</select>
+           <label class="sr-only" for="scAway">Away team</label><select class="sel" id="scAway" style="flex:1">${teamOpts}</select>
            <span class="muted" style="font-size:12px">@</span>
-           <select class="sel" id="scHome" style="flex:1">${teamOpts}</select>
+           <label class="sr-only" for="scHome">Home team</label><select class="sel" id="scHome" style="flex:1">${teamOpts}</select>
          </div>
          <div class="row" style="gap:6px;margin-top:6px">
+           <label class="sr-only" for="scDate">Date</label>
            <input class="inp" type="date" id="scDate" value="${today}" style="flex:1">
            <button class="btn seam sm" onclick="addScheduled()">＋ Add</button>
          </div>
          <div style="height:10px"></div>
          <div class="row" style="gap:6px">
            <label class="field grow" style="margin:0"><span>Round-robin start</span><input class="inp" type="date" id="rrStart" value="${today}"></label>
+           <label class="field" style="width:92px;margin:0"><span>Rounds</span><input class="inp mono" id="rrRounds" value="1"></label>
            <button class="btn ghost sm" style="align-self:flex-end" onclick="genRoundRobin()">Generate</button>
          </div>
-         <div class="hint">Round-robin creates one game per matchup, a week apart, starting on that date. Edit or delete any of them above.</div>`}
+         <div class="hint">Round-robin creates one game per matchup per round, a week apart. Matchups you already have scheduled this season are skipped, so running it twice won't duplicate them.</div>`}
+
+    <div class="group-label">Storage</div>
+    <div class="card card-pad">
+      <div class="kv"><span class="k">Games with full play-by-play</span><span class="v">${nDetail}</span></div>
+      <div class="kv"><span class="k">Archived (box score only)</span><span class="v">${nArch}</span></div>
+      <div class="kv"><span class="k">Ready to archive</span><span class="v">${nPending}</span></div>
+    </div>
+    <div class="row" style="gap:8px;margin-top:8px">
+      <label class="field grow" style="margin:0"><span>Keep play detail for the newest</span><input class="inp mono" id="stKeep" value="${DB.meta.detailKeep||DEFAULT_DETAIL_KEEP}"></label>
+      <button class="btn ghost sm" style="align-self:flex-end" onclick="setDetailKeep()">Set</button>
+    </div>
+    <div class="hint">Older <b>finished</b> games are archived: the box score and every season and career stat are kept forever, and only the tap-by-tap detail is retired. Nothing is ever archived while a game is still in progress.</div>
+    <button class="btn block ghost sm" style="margin-top:8px" onclick="archiveNow()" ${nPending?'':'disabled'}>Archive ${nPending} finished game${nPending===1?'':'s'} now</button>
 
     <div class="group-label">Cloud sync</div>
-    <div class="hint">${cloudLine}</div>
-    <div class="row" style="margin-top:10px;gap:8px;align-items:center">
-      <span class="pill">Status: <b id="cloudStatus" style="margin-left:4px">${esc(cloud.status==='off'?(cfg?'Starting…':'Offline (no config)'):cloud.status)}</b></span>
-      ${cfg?`<button class="btn ghost sm" onclick="reconnectCloud()">Reconnect</button>`:''}
+    <div class="hint">${cfg
+      ? 'Every device using this app shares one scorebook. Each game syncs on its own, and the two keepers write to separate books — so you can both score the same game at once without overwriting each other.'
+      : 'No Firebase config in the code, so this device keeps its own copy only.'}</div>
+    <div class="row" style="margin-top:10px;gap:8px;align-items:center;flex-wrap:wrap">
+      <span class="pill">Status: <b id="cloudStatus" style="margin-left:4px">${esc(cloud.status==='off'?(cfg?'Starting…':'Device only'):cloud.status)}</b></span>
+      ${cfg?`<button class="btn ghost sm" onclick="reconnectCloud()">Reconnect</button>
+             <button class="btn ghost sm" onclick="showRulesHelp()">Rules</button>`:''}
     </div>
 
     <div class="group-label">Backup</div>
-    <div class="hint">Data lives on this device. Export a backup before clearing your browser or moving phones.</div>
+    <div class="hint">Export a backup before clearing your browser or moving phones.</div>
     <div class="row" style="gap:8px;margin-top:10px">
       <button class="btn ghost grow sm" onclick="exportBackup()">⤓ Export</button>
       <button class="btn ghost grow sm" onclick="importBackup()">⤒ Import</button>
@@ -1380,69 +2511,113 @@ function openSettings(){
     <button class="btn block ghost sm danger" onclick="clearAllData()">Clear all data on this device</button>
 
     <div class="group-label">About</div>
-    <div class="hint">Slow-pitch softball scorebook · automatic season &amp; career stats · works offline.</div>`);
+    <div class="hint">Slow-pitch softball scorebook · two keepers per game with disagreements flagged live · automatic season and career stats.</div>`);
 }
-function saveMeta(){ DB.meta.league=$('#stLeague').value.trim()||DB.meta.league; DB.meta.name=$('#stName').value.trim()||DB.meta.name; save(); render(); toast('Saved'); }
+function saveMeta(){
+  DB.meta.league=$('#stLeague').value.trim()||DB.meta.league;
+  DB.meta.name=$('#stName').value.trim()||DB.meta.name;
+  save(); render(); toast('Saved');
+}
+function setDetailKeep(){
+  const n=parseInt($('#stKeep').value,10);
+  if(!n || n<1){ toast('Enter a number of games'); return; }
+  DB.meta.detailKeep=n; save(); openSettings(); toast('Keeping detail for the newest '+n+' games');
+}
 
 /* season */
 function advanceSeason(){ DB.meta.season=curSeason()+1; save(); render(); openSettings(); toast('Season is now '+DB.meta.season); }
-function setSeasonManual(){ const y=parseInt($('#stSeason').value); if(!y){ toast('Enter a year'); return; } DB.meta.season=y; save(); render(); openSettings(); toast('Season set to '+y); }
+function setSeasonManual(){ const y=parseInt($('#stSeason').value,10); if(!y){ toast('Enter a year'); return; } DB.meta.season=y; save(); render(); openSettings(); toast('Season set to '+y); }
 
 /* schedule */
 function addScheduled(){
   const away=$('#scAway').value, home=$('#scHome').value;
   if(away===home){ toast('Pick two different teams'); return; }
-  makeGame($('#scDate').value, curSeason(), away, home, '');
-  save(); openSettings(); toast('Game added to schedule');
+  const g=makeGame($('#scDate').value, curSeason(), away, home, '');
+  saveGame(g.id); openSettings(); toast('Game added to schedule');
 }
 function deleteScheduled(id){
-  const g=game(id);
-  const hasScore=g && (paCount(g,'away')+paCount(g,'home'))>0;
+  const g=game(id); if(!g) return;
+  const hasScore=(paCount(g,'away')+paCount(g,'home'))>0 || g.archived;
   if(hasScore && !confirm('This game has scoring recorded. Delete it anyway?')) return;
-  if(DB.meta.activeGameId===id) DB.meta.activeGameId=null;
-  DB.games=DB.games.filter(x=>x.id!==id); save(); openSettings();
+  snapshotUndo('delete a game');
+  if(activeGameId()===id) setActiveGameId(null);
+  DB.games=DB.games.filter(x=>x.id!==id);
+  touch(); saveLocal(); deleteGameCloud(id);
+  openSettings(); render(); toast('Game deleted','Undo',undoLast);
 }
 function genRoundRobin(){
   if(DB.teams.length<2){ toast('Need at least two teams'); return; }
-  const start=new Date($('#rrStart').value||new Date());
-  if(isNaN(start)){ toast('Pick a start date'); return; }
-  const ids=DB.teams.map(t=>t.id), pairs=[];
-  for(let i=0;i<ids.length;i++) for(let j=i+1;j<ids.length;j++) pairs.push([ids[i],ids[j]]);
-  if(!confirm(`Create ${pairs.length} game${pairs.length===1?'':'s'} for ${curSeason()}, one per week from ${$('#rrStart').value}?`)) return;
-  let d=new Date(start);
+  const startStr=$('#rrStart').value;
+  const start=parseDateLocal(startStr);
+  if(!start){ toast('Pick a start date'); return; }
+  const rounds=Math.max(1,Math.min(10,parseInt($('#rrRounds').value,10)||1));
+  const ids=DB.teams.map(t=>t.id);
+  const existing=new Set();
+  DB.games.filter(g=>g.year===curSeason()).forEach(g=>existing.add([g.away,g.home].sort().join('~')));
+  const pairs=[];
+  for(let rd=0; rd<rounds; rd++){
+    for(let i=0;i<ids.length;i++) for(let j=i+1;j<ids.length;j++){
+      const key=[ids[i],ids[j]].sort().join('~');
+      if(rd===0 && existing.has(key)) continue;      // don't duplicate what's already scheduled
+      pairs.push([ids[i],ids[j],rd]);
+    }
+  }
+  if(!pairs.length){ toast('Every matchup is already scheduled'); return; }
+  if(!confirm(`Create ${pairs.length} game${pairs.length===1?'':'s'} for ${curSeason()}, one per week from ${startStr}?`)) return;
+  snapshotUndo('generate schedule');
+  const made=[];
   pairs.forEach((p,idx)=>{
-    const away= idx%2? p[1]:p[0], home= idx%2? p[0]:p[1];
-    makeGame(d.toISOString().slice(0,10), curSeason(), away, home, 'Round robin');
-    d.setDate(d.getDate()+7);
+    const d=new Date(start.getTime());
+    d.setDate(d.getDate()+7*idx);
+    const flip=(idx+p[2])%2;
+    const away= flip? p[1]:p[0], home= flip? p[0]:p[1];
+    made.push(makeGame(todayStr(d), curSeason(), away, home, 'Round robin'));
   });
-  save(); openSettings(); toast(pairs.length+' games scheduled');
+  touch(); saveLocal(); made.forEach(g=>pushGame(g.id));
+  openSettings(); render();
+  toast(made.length+' games scheduled','Undo',undoLast);
 }
 
 /* cloud */
 function reconnectCloud(){
-  if(!cloudConfigured()){ cloudStatus('No config'); toast('Add Firebase config in the code first'); return; }
-  cloud.on=false; cloud.ready=false; cloudStatus('Connecting…'); initCloud();
+  if(!cloudConfigured()){ cloudStatus('Device only','warn'); toast('Add Firebase config in the code first'); return; }
+  cloud.on=false; cloud.ready=false; cloud._rulesWarned=false;
+  cloudStatus('Connecting…','warn'); initCloud();
 }
 
-function exportBackup(){ download('scorebook_backup_'+new Date().toISOString().slice(0,10)+'.json', JSON.stringify(DB,null,2)); }
+function exportBackup(){ download('scorebook_backup_'+todayStr()+'.json', JSON.stringify(DB,null,2)); }
 function importBackup(){
   const inp=document.createElement('input'); inp.type='file'; inp.accept='.json,application/json';
-  inp.onchange=()=>{ const f=inp.files[0]; if(!f) return; const rd=new FileReader();
-    rd.onload=()=>{ try{ const d=migrate(JSON.parse(rd.result)); if(!confirm('Replace all current data with this backup?')) return; DB=d; save(); closeSheet(); ui.tab='games'; render(); toast('Backup loaded'); }catch(e){ toast('Could not read that file'); } };
-    rd.readAsText(f); };
+  inp.onchange=()=>{
+    const f=inp.files[0]; if(!f) return;
+    const rd=new FileReader();
+    rd.onload=()=>{
+      try{
+        const d=migrate(JSON.parse(rd.result));
+        if(!confirm('Replace all current data with this backup?\n\nThis also replaces the shared cloud copy for everyone.')) return;
+        snapshotUndo('import a backup');
+        DB=d; touch(); saveLocal(); pushEverything();
+        closeSheet(); ui.tab='games'; render({resetScroll:true});
+        toast('Backup loaded','Undo',undoLast);
+      }catch(e){ toast('Could not read that file'); }
+    };
+    rd.readAsText(f);
+  };
   inp.click();
 }
 function clearAllData(){
   const synced = cloud.on;
   const msg = synced
-    ? 'Erase everything on THIS device? Because you’re synced, the shared cloud copy is protected and your data will reload from the cloud. To truly start over you’d clear every device.'
+    ? 'Erase everything on THIS device? The shared cloud copy is left alone, so your data will reload from it. To truly start over you would clear every device and the cloud copy.'
     : 'Erase all teams, players, games and stats on this device? Export a backup first if you want to keep them.';
   if(!confirm(msg)) return;
   if(!confirm('Are you sure?')) return;
-  DB=blankDB(); saveLocal(); closeSheet(); ui.tab='games'; ui.gameId=null; render(); toast('Cleared on this device');
+  DB=blankDB(); setActiveGameId(null);
+  touch(); saveLocal(); closeSheet(); ui.tab='games'; ui.gameId=null;
+  render({resetScroll:true}); toast('Cleared on this device');
 }
 function download(name,text){
-  const blob=new Blob([text],{type:'text/plain'}); const url=URL.createObjectURL(blob);
+  const blob=new Blob([text],{type:'application/octet-stream'}); const url=URL.createObjectURL(blob);
   const a=document.createElement('a'); a.href=url; a.download=name; document.body.appendChild(a); a.click();
   setTimeout(()=>{ URL.revokeObjectURL(url); a.remove(); },200);
 }
@@ -1450,8 +2625,14 @@ function download(name,text){
 /* ---------- boot ---------- */
 (async function boot(){
   DB = await loadLocalAsync();
-  render();
-  if(cloudConfigured()) initCloud();   // auto-sync, no setup needed
+  touch();
+  ui.book = keeperRole() || 'home';
+  const act=activeGameId();
+  if(act && !game(act)) setActiveGameId(null);
+  ui.gameId=activeGameId();
+  render({resetScroll:true});
+  maybeArchive(true);
+  if(cloudConfigured()) initCloud(); else cloudStatus('Device only','warn');
 })();
 </script>
 </body>
