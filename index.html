@@ -489,6 +489,10 @@ body.focus .tools .btn{padding:8px 4px;min-height:clamp(40px,5.5dvh,52px);white-
 .scrim.top{align-items:flex-start;}
 .scrim.top .sheet{border-radius:0 0 22px 22px;max-height:min(92dvh, var(--vvh,92dvh));padding-top:calc(10px + env(safe-area-inset-top,0px));}
 .keepers{font-size:12px;color:var(--ink-soft);padding:4px 14px 8px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+
+.rolebtn{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 10px;border-radius:14px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);line-height:1.1;flex:0 0 auto;}
+.rolebtn .rb-now{font-size:14px;white-space:nowrap;}
+.rolebtn .rb-sw{font-size:12px;font-weight:700;letter-spacing:.04em;background:var(--gold,#c9a14a);color:#1d2a20;border-radius:8px;padding:2px 8px;white-space:nowrap;}
 </style>
 </head>
 <body>
@@ -2463,7 +2467,8 @@ function render(opts){
 
   $('#leagueName').textContent=DB.meta.name||'League Scorebook';
   $('#leagueSub').textContent=(DB.meta.league||'Softball League')+' · '+curSeason();
-  $('#roleBtn').textContent=ROLE_LABEL[r]+' ▾';
+  $('#roleBtn').innerHTML=`<span class="rb-now">${ROLE_LABEL[r]}</span><span class="rb-sw">Switch ⇄</span>`;
+  $('#roleBtn').setAttribute('aria-label',ROLE_LABEL[r].replace(/^\S+\s/,'')+'. Switch');
   $('#tabs').innerHTML=tabs.map(([id,ic,lb])=>
     `<button role="tab" id="tab-${id}" aria-selected="${ui.tab===id}" aria-controls="view" tabindex="${ui.tab===id?0:-1}" onclick="goTab('${id}')"><span class="ti" aria-hidden="true">${ic}</span>${lb}</button>`).join('');
   $('#view').setAttribute('aria-labelledby','tab-'+ui.tab);
