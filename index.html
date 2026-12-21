@@ -469,6 +469,8 @@ body.focus .plays .span2{grid-column:span 2;}
 body.focus .tools{margin-top:clamp(5px,1dvh,10px);flex:0 0 auto;flex-wrap:nowrap;}
 body.focus .tools .btn{padding:8px 4px;min-height:clamp(40px,5.5dvh,52px);white-space:nowrap;font-size:13px;}
 .lu-row select.pos{font:inherit;font-size:14px;padding:4px 2px;border:1px solid var(--grid-soft);border-radius:8px;background:#fff;width:58px;}
+.lu-row .nmbtn{flex:1;text-align:left;background:none;border:0;font:inherit;font-weight:600;padding:8px 2px;color:inherit;cursor:pointer;text-decoration:underline dotted var(--grid-soft);text-underline-offset:4px;}
+#sheet:focus{outline:none;} .lu-row .tagpill{white-space:nowrap;}
 </style>
 </head>
 <body>
@@ -1044,8 +1046,7 @@ function openSheet(title, html){
     +'<h2 id="sheetTitle">'+esc(title)+'</h2>'+html;
   $('#scrim').classList.add('open');
   $('#app').setAttribute('aria-hidden','true');
-  const f=focusables($('#sheet'));
-  (f[0]||$('#sheet')).focus();
+  $('#sheet').focus({preventScroll:true});
 }
 function closeSheet(){
   if(!$('#scrim').classList.contains('open')) return;
@@ -2595,7 +2596,37 @@ function pastLineups(tid,exceptGid){
     return {g, list:(g.lineups[sd]||[]).filter(pid=>player(pid)), pos:(g.positions||{})[sd]||{}, opp:team(g[sd==='away'?'home':'away'])};
   }).filter(x=>x.list.length);
 }
+const MULTI_POS=['C','LF','LC','CF','RC','RF'];
+function luTag(pid){
+  const p=player(pid)||{}, t=team(game(LU.gid)[LU.side]);
+  if(t&&t.roster.includes(pid)) return '';
+  const other=teamOf(pid,curSeason());
+  return ' <span class="tagpill">'+(other?esc(other.name):'Sub')+'</span>';
+}
+function subChoices(t){
+  const out=DB.players.filter(p=>!LU.list.includes(p.id) && !(t&&t.roster.includes(p.id)) && (p.active!==false||p.sub));
+  const groups={}; out.forEach(p=>{ const o=teamOf(p.id,curSeason()); const k=o?o.name:'Not on a team'; (groups[k]=groups[k]||[]).push(p); });
+  return Object.keys(groups).sort((a,b)=>(a==='Not on a team')-(b==='Not on a team')||a.localeCompare(b)).map(k=>[k,groups[k].sort(byName)]);
+}
+function renderSwap(){
+  const g=game(LU.gid), t=team(g[LU.side]), old=LU.list[LU.swap];
+  const bench=(t?t.roster:[]).filter(p=>!LU.list.includes(p));
+  const chip=pid=>`<button class="pchip" onclick="luSwapTo('${esc(pid)}')">${esc(pname(pid))}</button>`;
+  let h=`<div class="sh-sub">Who's batting for ${esc(pname(old))}?</div>
+    <div class="row" style="margin-bottom:8px"><input class="inp grow" id="subName" placeholder="New name" autocomplete="off" onkeydown="if(event.key==='Enter')luNewSub()"><button class="btn" onclick="luNewSub()">Add</button></div>`;
+  if(bench.length) h+=`<div class="group-label">${esc(t.name)}</div><div>`+bench.map(chip).join('')+`</div>`;
+  subChoices(t).forEach(([k,ps])=>{ h+=`<div class="group-label">${esc(k)}</div><div>`+ps.map(p=>chip(p.id)).join('')+`</div>`; });
+  h+=`<div class="sheet-actions"><button class="btn ghost block" onclick="LU.swap=null;renderLineup()">Cancel</button></div>`;
+  openSheet('Swap '+pname(old),h);
+}
+function luSwapTo(pid){
+  const i=LU.swap, old=LU.list[i];
+  if(LU.list.includes(pid)) return;
+  LU.list[i]=pid; if(LU.pos[old]){ LU.pos[pid]=LU.pos[old]; delete LU.pos[old]; }
+  LU.swap=null; renderLineup();
+}
 function renderLineup(){
+  if(LU.swap!=null) return renderSwap();
   const g=game(LU.gid), t=team(g[LU.side]);
   const bench=(t?t.roster:[]).filter(p=>!LU.list.includes(p));
   const past=pastLineups(g[LU.side],LU.gid);
@@ -2604,19 +2635,19 @@ function renderLineup(){
     if(LU.showPast) h+=`<div class="group-label">Use the order from</div><div>`+past.map((x,i)=>`<button class="pchip" onclick="luUsePast(${i})">vs ${esc(x.opp?x.opp.name:'?')} · ${esc(fmtDay(x.g.date))}</button>`).join('')+`</div>`;
     else h+=`<button class="linkbtn" style="margin-bottom:8px" onclick="LU.showPast=true;renderLineup()">↺ Use an earlier game's order</button>`;
   }
-  h+=`<div class="card">`+(LU.list.length?LU.list.map((pid,i)=>`<div class="lu-row"><span class="n">${i+1}</span><span class="nm">${esc(pname(pid))}${(player(pid)||{}).sub?' <span class="tagpill">Sub</span>':''}</span>
-      <select class="pos" aria-label="${esc(pname(pid))} position" onchange="LU.pos['${esc(pid)}']=this.value">
-        <option value="">Pos</option>${POS.map(x=>`<option${LU.pos[pid]===x?' selected':''}>${x}</option>`).join('')}</select>
+  h+=`<div class="card">`+(LU.list.length?LU.list.map((pid,i)=>`<div class="lu-row"><span class="n">${i+1}</span><button class="nm nmbtn" onclick="LU.swap=${i};renderLineup()" aria-label="Swap ${esc(pname(pid))} for a sub">${esc(pname(pid))}${luTag(pid)}</button>
+      <select class="pos" aria-label="${esc(pname(pid))} position" onchange="LU.pos['${esc(pid)}']=this.value;renderLineup()">
+        <option value="">Pos</option>${POS.filter(x=>LU.pos[pid]===x||MULTI_POS.includes(x)||!LU.list.some(o=>o!==pid&&LU.pos[o]===x)).map(x=>`<option${LU.pos[pid]===x?' selected':''}>${x}</option>`).join('')}</select>
       <button onclick="luMove(${i},-1)" aria-label="Move ${esc(pname(pid))} up">▲</button>
       <button onclick="luMove(${i},1)" aria-label="Move ${esc(pname(pid))} down">▼</button>
       <button class="x" onclick="luDrop(${i})" aria-label="${esc(pname(pid))} not batting">✕</button></div>`).join('')
       :`<div class="empty" style="padding:20px">Tap names below to add them.</div>`)+`</div>`;
   if(bench.length) h+=`<div class="group-label">Not batting</div><div>`+bench.map(pid=>`<button class="pchip" onclick="luAdd('${esc(pid)}')">＋ ${esc(pname(pid))}</button>`).join('')+`</div>`;
   if(LU.showSubs){
-    const subs=DB.players.filter(p=>(p.active!==false||p.sub) && !LU.list.includes(p.id) && !(t&&t.roster.includes(p.id))).sort(byName);
+    
     h+=`<div class="group-label">Sub</div>
       <div class="row" style="margin-bottom:8px"><input class="inp grow" id="subName" placeholder="New name" autocomplete="off" onkeydown="if(event.key==='Enter')luNewSub()"><button class="btn" onclick="luNewSub()">Add</button></div>
-      <div>`+subs.map(p=>`<button class="pchip" onclick="luAdd('${esc(p.id)}')">＋ ${esc(p.name)}</button>`).join('')+`</div>`;
+`+subChoices(t).map(([k,ps])=>`<div class="group-label" style="font-size:12px">${esc(k)}</div><div>`+ps.map(p=>`<button class="pchip" onclick="luAdd('${esc(p.id)}')">＋ ${esc(p.name)}</button>`).join('')+`</div>`).join('');
   }else h+=`<button class="linkbtn" style="margin-top:6px" onclick="LU.showSubs=true;renderLineup()">＋ Add a sub</button>`;
   h+=`<div class="sheet-actions"><button class="btn seam block bigbtn" onclick="saveLineup()">Save</button></div>`;
   openSheet((t?t.name:'')+' batting order',h);
@@ -2629,7 +2660,7 @@ function luNewSub(){
   const n=($('#subName').value||'').trim(); if(!n) return;
   let p=DB.players.find(x=>x.name.toLowerCase()===n.toLowerCase());
   if(!p){ p={id:uid('p'),name:n,active:false,sub:true}; DB.players.push(p); touch(); pushMeta(); save(); }
-  luAdd(p.id);
+  if(LU.swap!=null) luSwapTo(p.id); else luAdd(p.id);
 }
 function saveLineup(){
   const g=game(LU.gid); if(!g) return;
