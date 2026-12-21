@@ -791,7 +791,7 @@ function cloudError(where,err){
 function handleMetaSnapshot(data, pending){
   if(!data){
     cloud.hydrated=true;
-    if(dataWeight(DB)===0){ seedDB(); render(); }
+    ensureSeed(); render();
     pushEverything(); cloudStatus('Connected','ok');
     return 'seed';
   }
@@ -807,6 +807,7 @@ function handleMetaSnapshot(data, pending){
   DB.teams=data.teams||[];
   DB.players=data.players||[];
   cloud.hydrated=true;
+  if(ensureSeed()) pushMeta();
   touch(); saveLocal(); render(); cloudStatus('Synced','ok');
   return 'adopt';
 }
@@ -913,6 +914,7 @@ async function adoptLegacy(data){
       }
     }
     cloud.hydrated=true;
+    ensureSeed(); saveLocal(); render();
     cloudStatus('Upgrading cloud copy…','warn');
     // Write the v2 layout. `payload` is deliberately left untouched.
     await cloud.fs.setDoc(cloud.fs.doc(cloud.db,'scorebooks',cloud.code),
@@ -2221,6 +2223,38 @@ function seedDB(){
   SEED.pool.forEach(n=>DB.players.push({id:uid('p'),name:n,active:true}));
   touch(); saveLocal();
 }
+function ensureSeed(){
+  if(DB.meta.seededV3) return false;
+  const y=SEED.season, byName={};
+  DB.players.forEach(p=>{ (byName[p.name.trim().toLowerCase()]=byName[p.name.trim().toLowerCase()]||[]).push(p); });
+  const used=new Set();
+  const used_t=new Set(DB.games.flatMap(g=>[g.away,g.home]));
+  DB.teams=DB.teams.filter(t=>used_t.has(t.id) || (t.roster||[]).length && (t.season||y)!==y);
+  DB.teams.forEach(t=>{ if((t.season||y)===y && !SEED.teams.some(([n])=>n.toLowerCase()===t.name.toLowerCase())) t.season=y-1; });
+  DB.meta.season=Math.max(DB.meta.season||0,y);
+  SEED.teams.forEach(([name,names])=>{
+    let t=DB.teams.find(x=>x.season===y && x.name.toLowerCase()===name.toLowerCase());
+    if(!t){ t={id:uid('t'),name,season:y,roster:[]}; DB.teams.push(t); }
+    t.roster=names.map(n=>{
+      const p=(byName[n.toLowerCase()]||[]).find(x=>!used.has(x.id)) || (()=>{ const q={id:uid('p'),name:n,active:true}; DB.players.push(q); return q; })();
+      used.add(p.id); p.active=true; return p.id;
+    });
+  });
+  SEED.pool.forEach(n=>{ if(!(byName[n.toLowerCase()]||[]).length) DB.players.push({id:uid('p'),name:n,active:true}); });
+  DB.meta.seededV3=true; return true;
+}
+function wipeLeague(what){
+  const msg={teams:'Take everyone off every team?',stats:'Delete every game and every stat, for everyone, forever?',both:'Clear all teams AND delete every game and stat, forever?'}[what];
+  if(!confirm(msg)) return;
+  if(what!=='teams' && prompt('Type DELETE to confirm')!=='DELETE') return;
+  if(what!=='stats') DB.teams.forEach(t=>t.roster=[]);
+  if(what!=='teams'){
+    const ids=DB.games.map(g=>g.id);
+    DB.games=[]; setActiveGameId(null);
+    ids.forEach(id=>{ try{ deleteGameCloud(id); }catch(e){} });
+  }
+  touch(); save(); render({resetScroll:true}); toast('Done');
+}
 function loadSeedNow(){
   if(seasonTeams().length){ toast('There are already teams this season'); return; }
   snapshotUndo('load last year\'s teams'); seedDB(); pushMeta(); render(); toast('Teams loaded','Undo',undoLast);
@@ -2318,7 +2352,9 @@ function miniDiamond(runners){
 const ROLEK='sb_role', CAPK='sb_captain_team', MGRK='sb_mgr_ok';
 const ls={ get(k){ try{return localStorage.getItem(k);}catch(e){return null;} },
            set(k,v){ try{ v==null?localStorage.removeItem(k):localStorage.setItem(k,v);}catch(e){} } };
-function role(){ const r=ls.get(ROLEK); return ['watch','score','captain','manager'].includes(r)?r:null; }
+const LEAGUE_PIN='2325';
+function mgrOk(){ return ls.get(MGRK)===LEAGUE_PIN; }
+function role(){ const r=ls.get(ROLEK); if(r==='manager' && !mgrOk()) return 'watch'; return ['watch','score','captain','manager'].includes(r)?r:null; }
 const ROLE_LABEL={watch:'👀 Watching', score:'✏️ Scoring', captain:'🧢 Captain', manager:'🛠 League'};
 const TABS={
   watch:  [['games','⚾','Games'],['standings','🏆','Standings'],['stats','📊','Stats']],
@@ -2335,7 +2371,7 @@ function openPicker(step){
       +(ts.length?'':`<div style="opacity:.8">No teams yet.</div>`)
       +`<button class="small" onclick="openPicker()">‹ Back</button>`;
   }else if(step==='pin'){
-    h=`<h2>League PIN</h2><input class="inp mono" id="pinIn" inputmode="numeric" style="max-width:220px;font-size:28px;text-align:center" autocomplete="off">
+    h=`<h2>League PIN</h2><input class="inp mono" id="pinIn" inputmode="numeric" maxlength="4" aria-label="PIN" oninput="if(this.value.length===4)checkPin()" onkeydown="if(event.key==='Enter')checkPin()" style="max-width:220px;font-size:28px;text-align:center" autocomplete="off">
       <div style="height:14px"></div><button class="bigchoice" style="justify-content:center;max-width:220px" onclick="checkPin()">Go</button>
       <button class="small" onclick="openPicker()">‹ Back</button>`;
   }else{
@@ -2351,13 +2387,13 @@ function openPicker(step){
 function closePicker(){ $('#picker').hidden=true; $('#app').removeAttribute('aria-hidden'); }
 function setRole(r){
   if(r==='captain' && !team(ls.get(CAPK))){ ls.set(ROLEK,'captain'); openPicker('captain'); return; }
-  if(r==='manager' && DB.meta.pin && ls.get(MGRK)!==DB.meta.pin){ openPicker('pin'); return; }
+  if(r==='manager' && !mgrOk()){ openPicker('pin'); return; }
   ls.set(ROLEK,r); ui.tab=TABS[r][0][0]; closePicker(); render({resetScroll:true});
 }
 function setCaptain(id){ ls.set(CAPK,id); ls.set(ROLEK,'captain'); ui.tab='team'; closePicker(); render({resetScroll:true}); }
 function checkPin(){
   const v=($('#pinIn').value||'').trim();
-  if(v===DB.meta.pin){ ls.set(MGRK,v); ls.set(ROLEK,'manager'); ui.tab='manage'; closePicker(); render({resetScroll:true}); }
+  if(v===LEAGUE_PIN){ ls.set(MGRK,v); ls.set(ROLEK,'manager'); ui.tab='manage'; closePicker(); render({resetScroll:true}); }
   else{ $('#pinIn').value=''; toast('Wrong PIN'); }
 }
 
@@ -2861,7 +2897,6 @@ function mSeason(){
     <div class="hint" style="margin-bottom:14px">Everyone goes back in the pool. Stats stay.</div>
     <label class="field"><span>League name</span><input class="inp" id="stLeague" value="${esc(DB.meta.league||'')}"></label>
     <label class="field"><span>Title</span><input class="inp" id="stName" value="${esc(DB.meta.name||'')}"></label>
-    <label class="field"><span>League PIN (optional)</span><input class="inp mono" id="stPin" inputmode="numeric" value="${esc(DB.meta.pin||'')}"></label>
     <button class="btn block" onclick="saveMeta()">Save</button>
     <div class="group-label">Sync</div>
     <div class="row"><span class="pill">Status: <b id="cloudStatus" style="margin-left:4px">${esc(cloud.status==='off'?(cfg?'Starting…':'Device only'):cloud.status)}</b></span>
@@ -2871,13 +2906,14 @@ function mSeason(){
     <div class="group-label">Old games</div>
     <button class="btn block ghost sm" onclick="archiveNow()" ${archiveCandidates().length?'':'disabled'}>Archive ${archiveCandidates().length} old game${archiveCandidates().length===1?'':'s'}</button>
     <div style="height:18px"></div>
-    <button class="btn block ghost sm danger" onclick="clearAllData()">Clear this phone</button>`;
+    <div class="group-label">Start over</div>
+    <button class="btn block ghost sm danger" onclick="wipeLeague('teams')">Clear all teams (everyone to the pool)</button>
+    <button class="btn block ghost sm danger" onclick="wipeLeague('stats')">Delete all games &amp; stats</button>
+    <button class="btn block ghost sm danger" onclick="wipeLeague('both')">Delete both</button>`;
 }
 function saveMeta(){
   DB.meta.league=$('#stLeague').value.trim()||DB.meta.league;
   DB.meta.name=$('#stName').value.trim()||DB.meta.name;
-  DB.meta.pin=$('#stPin').value.trim();
-  if(DB.meta.pin) ls.set(MGRK,DB.meta.pin);
   save(); render(); toast('Saved');
 }
 function startNewSeason(){
@@ -2897,7 +2933,7 @@ function openSettings(){ ui.tab='manage'; ui.mtab='season'; render(); }
   ui.book = keeperRole() || 'home';
   ui.statScope = 'career';
   if(activeGameId() && !game(activeGameId())) setActiveGameId(null);
-  if(!cloudConfigured() && dataWeight(DB)===0) seedDB();
+  if(!cloudConfigured() && ensureSeed()) save();
   render({resetScroll:true});
   maybeArchive(true);
   if(cloudConfigured()) initCloud(); else cloudStatus('Device only','warn');
@@ -2905,3 +2941,4 @@ function openSettings(){ ui.tab='manage'; ui.mtab='season'; render(); }
 </script>
 </body>
 </html>
+
