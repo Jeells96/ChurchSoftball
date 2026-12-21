@@ -807,7 +807,7 @@ function handleMetaSnapshot(data, pending){
   DB.teams=data.teams||[];
   DB.players=data.players||[];
   cloud.hydrated=true;
-  if(ensureSeed()) pushMeta();
+  if(ensureSeed(data.meta||{})) pushEverything();
   touch(); saveLocal(); render(); cloudStatus('Synced','ok');
   return 'adopt';
 }
@@ -2223,25 +2223,14 @@ function seedDB(){
   SEED.pool.forEach(n=>DB.players.push({id:uid('p'),name:n,active:true}));
   touch(); saveLocal();
 }
-function ensureSeed(){
-  if(DB.meta.seededV3) return false;
-  const y=SEED.season, byName={};
-  DB.players.forEach(p=>{ (byName[p.name.trim().toLowerCase()]=byName[p.name.trim().toLowerCase()]||[]).push(p); });
-  const used=new Set();
-  const used_t=new Set(DB.games.flatMap(g=>[g.away,g.home]));
-  DB.teams=DB.teams.filter(t=>used_t.has(t.id) || (t.roster||[]).length && (t.season||y)!==y);
-  DB.teams.forEach(t=>{ if((t.season||y)===y && !SEED.teams.some(([n])=>n.toLowerCase()===t.name.toLowerCase())) t.season=y-1; });
-  DB.meta.season=Math.max(DB.meta.season||0,y);
-  SEED.teams.forEach(([name,names])=>{
-    let t=DB.teams.find(x=>x.season===y && x.name.toLowerCase()===name.toLowerCase());
-    if(!t){ t={id:uid('t'),name,season:y,roster:[]}; DB.teams.push(t); }
-    t.roster=names.map(n=>{
-      const p=(byName[n.toLowerCase()]||[]).find(x=>!used.has(x.id)) || (()=>{ const q={id:uid('p'),name:n,active:true}; DB.players.push(q); return q; })();
-      used.add(p.id); p.active=true; return p.id;
-    });
-  });
-  SEED.pool.forEach(n=>{ if(!(byName[n.toLowerCase()]||[]).length) DB.players.push({id:uid('p'),name:n,active:true}); });
-  DB.meta.seededV3=true; return true;
+function ensureSeed(cloudMeta){
+  // One-time clean start with last year's teams. The flag lives in the shared cloud meta,
+  // so a flag left on one phone can't block it.
+  if((cloudMeta||DB.meta).seed26) return false;
+  const old=DB.games.map(g=>g.id);
+  DB.teams=[]; DB.players=[]; DB.games=[]; setActiveGameId(null);
+  old.forEach(id=>{ try{ deleteGameCloud(id); }catch(e){} });
+  seedDB(); DB.meta.seed26=true; touch(); return true;
 }
 function wipeLeague(what){
   const msg={teams:'Take everyone off every team?',stats:'Delete every game and every stat, for everyone, forever?',both:'Clear all teams AND delete every game and stat, forever?'}[what];
