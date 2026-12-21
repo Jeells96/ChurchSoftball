@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="color-scheme" content="light">
-<title>League Scorebook</title>
+<title>Church Softball</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet">
@@ -339,6 +339,108 @@
   .statbox .l{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft);margin-top:2px;}
   pre.share{white-space:pre;overflow:auto;background:var(--chalk);border:1px solid var(--grid-soft);
     border-radius:10px;padding:12px;font-family:"Roboto Mono";font-size:11px;line-height:1.5;color:var(--ink);}
+
+  /* ================= v3: role-based, plain-and-big ================= */
+  .dot{display:inline-block;width:12px;height:12px;border-radius:50%;border:1.5px solid rgba(0,0,0,.35);
+    vertical-align:-1px;margin-right:7px;flex:none;}
+  .rolebtn{color:var(--chalk);background:rgba(255,255,255,.12);border-radius:20px;padding:7px 12px;
+    font-size:13px;letter-spacing:.04em;white-space:nowrap;flex:none;}
+
+  /* full-screen "who are you" picker */
+  .picker{position:fixed;inset:0;z-index:60;background:radial-gradient(120% 80% at 50% -10%,#235540 0%,var(--field-2) 55%,#102a20 100%);
+    color:var(--chalk);display:flex;flex-direction:column;align-items:center;justify-content:center;
+    padding:calc(var(--safe-t) + 24px) 20px calc(var(--safe-b) + 24px);overflow:auto;}
+  .picker[hidden]{display:none;}
+  .picker h2{font-size:26px;letter-spacing:.06em;text-transform:uppercase;margin:0 0 22px;text-align:center;font-weight:600;}
+  .bigchoice{display:flex;align-items:center;gap:16px;width:100%;max-width:420px;background:var(--chalk);color:var(--ink);
+    border-radius:18px;padding:20px 22px;margin-bottom:14px;font-size:22px;font-weight:600;letter-spacing:.02em;text-align:left;
+    box-shadow:0 6px 20px rgba(0,0,0,.25);}
+  .bigchoice .em{font-size:34px;line-height:1;}
+  .bigchoice:active{transform:scale(.98);}
+  .picker .small{color:rgba(255,255,255,.75);font-size:14px;margin-top:18px;text-decoration:underline;padding:10px;}
+  .teamgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;max-width:420px;}
+  .teamgrid .bigchoice{margin:0;font-size:20px;padding:18px 16px;}
+  .teamgrid .dot{width:22px;height:22px;margin:0;}
+
+  /* live scoreboard */
+  .live{display:block;width:100%;text-align:left;background:var(--chalk);border:2px solid var(--field);border-radius:16px;
+    overflow:hidden;margin-bottom:12px;box-shadow:0 6px 18px rgba(31,77,58,.18);}
+  .live-top{background:var(--field);color:var(--chalk);padding:9px 14px;font-size:14px;letter-spacing:.1em;text-transform:uppercase;
+    display:flex;align-items:center;gap:8px;font-weight:600;}
+  .pulse{width:10px;height:10px;border-radius:50%;background:#ff5a4e;box-shadow:0 0 0 0 rgba(255,90,78,.7);animation:pulse 1.6s infinite;}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,90,78,.7)}70%{box-shadow:0 0 0 10px rgba(255,90,78,0)}100%{box-shadow:0 0 0 0 rgba(255,90,78,0)}}
+  .live-row{display:flex;align-items:center;padding:8px 16px;font-size:24px;font-weight:600;border-bottom:1px solid var(--grid-soft);}
+  .live-row .nm{flex:1;}
+  .live-row .sc{font-family:"Roboto Mono";font-size:32px;font-weight:700;color:var(--field);}
+  .live-foot{display:flex;align-items:center;gap:14px;padding:10px 16px 12px;font-size:16px;}
+  .live-foot svg{width:54px;height:54px;flex:none;}
+  .outs{display:inline-flex;gap:5px;vertical-align:middle;margin-left:4px;}
+  .outs i{width:11px;height:11px;border-radius:50%;border:2px solid currentColor;display:inline-block;}
+  .outs i.on{background:currentColor;}
+
+  /* game rows */
+  .day-h{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-soft);margin:18px 2px 8px;font-weight:600;}
+  .grow-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:13px 14px;border-bottom:1px solid var(--grid-soft);background:var(--chalk);}
+  .grow-row:last-child{border-bottom:none;}
+  .grow-row .when{width:74px;flex:none;font-size:14px;color:var(--ink-soft);line-height:1.15;}
+  .grow-row .when b{display:block;color:var(--ink);font-size:15px;}
+  .grow-row .teams{flex:1;min-width:0;font-size:17px;font-weight:600;line-height:1.5;}
+  .grow-row .teams div{display:flex;align-items:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .grow-row .scores{font-family:"Roboto Mono";font-size:18px;font-weight:700;text-align:right;line-height:1.5;}
+  .grow-row .won{color:var(--field);}
+  .grow-row .lost{color:var(--ink-soft);font-weight:500;}
+  .tagpill{font-size:11px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;padding:2px 7px;border-radius:6px;background:var(--gold);color:#2b220c;}
+  .tagpill.final{background:var(--paper-2);color:var(--ink-soft);border:1px solid var(--grid-soft);}
+
+  /* scorer */
+  .sboard{background:var(--chalk);border:1px solid var(--grid-soft);border-radius:16px;overflow:hidden;margin-bottom:12px;}
+  .sboard .live-row{font-size:20px;padding:7px 14px;}
+  .sboard .live-row.bat{background:#e7f1ea;}
+  .sboard .live-row .sc{font-size:28px;}
+  .inningbar{display:flex;align-items:center;justify-content:space-between;background:var(--field);color:var(--chalk);
+    padding:9px 14px;font-size:16px;letter-spacing:.06em;font-weight:600;}
+  .atbat{text-align:center;margin:6px 0 4px;}
+  .atbat .lbl{font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-soft);}
+  .atbat .who{font-size:34px;font-weight:700;line-height:1.1;}
+  .atbat .deck{font-size:15px;color:var(--ink-soft);margin-top:2px;}
+  .field{position:relative;width:220px;height:150px;margin:4px auto 10px;}
+  .field svg{width:100%;height:100%;}
+  .field .rn{position:absolute;font-size:13px;font-weight:700;background:var(--field);color:#fff;padding:2px 7px;border-radius:8px;white-space:nowrap;}
+  .plays{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .play{padding:17px 6px;border-radius:14px;font-size:19px;font-weight:600;letter-spacing:.02em;background:var(--chalk);
+    border:2px solid var(--grid-soft);color:var(--ink);}
+  .play.hit{background:var(--field);border-color:var(--field);color:#fff;}
+  .play.out{background:#fff;border-color:var(--seam);color:var(--seam);}
+  .play:active{transform:scale(.97);}
+  .plays .wide{grid-column:1/-1;}
+  .runner-row{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--grid-soft);flex-wrap:wrap;}
+  .runner-row .nm{flex:1;min-width:110px;font-size:18px;font-weight:600;}
+  .seg5{display:flex;border:1.5px solid var(--grid-soft);border-radius:10px;overflow:hidden;}
+  .seg5 button{padding:11px 9px;font-size:14px;font-weight:600;background:var(--chalk);color:var(--ink-soft);min-width:44px;}
+  .seg5 button[aria-pressed="true"]{background:var(--field);color:#fff;}
+  .seg5 button.o[aria-pressed="true"]{background:var(--seam);}
+  .tools{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;}
+  .tools .btn{flex:1;}
+  .bigbtn{width:100%;padding:18px;font-size:18px;border-radius:14px;}
+
+  /* lineup */
+  .lu-row{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--grid-soft);}
+  .lu-row .n{width:26px;text-align:center;font-family:"Roboto Mono";font-weight:700;color:var(--ink-soft);}
+  .lu-row .nm{flex:1;font-size:18px;font-weight:600;}
+  .lu-row button{width:40px;height:40px;border-radius:10px;background:var(--paper-2);font-size:16px;color:var(--field);}
+  .lu-row button.x{color:var(--seam);}
+  .pchip{display:inline-flex;align-items:center;font-size:16px;padding:10px 14px;border-radius:12px;background:var(--chalk);
+    border:1.5px solid var(--grid-soft);margin:0 6px 8px 0;font-weight:600;}
+  .pchip:active{background:var(--field);color:#fff;}
+
+  /* manager */
+  .prow{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:12px 14px;border-bottom:1px solid var(--grid-soft);font-size:16px;}
+  .prow:last-child{border-bottom:none;}
+  .prow .nm{flex:1;font-weight:600;}
+  .prow .st{font-size:13px;color:var(--ink-soft);display:flex;align-items:center;}
+  .teamcard-h{display:flex;align-items:center;gap:8px;padding:12px 14px;font-size:19px;font-weight:600;border-bottom:1px solid var(--grid-soft);}
+  .teamcard-h .cnt{font-size:13px;color:var(--ink-soft);font-weight:500;}
+  .search{margin-bottom:10px;}
 </style>
 </head>
 <body>
@@ -346,39 +448,21 @@
   <header class="appbar">
     <div class="brand">
       <div class="seam-ball" aria-hidden="true"></div>
-      <div style="min-width:0">
-        <div class="sub" id="leagueSub">Softball League</div>
-        <h1 id="leagueName">League Scorebook</h1>
-      </div>
+      <div style="min-width:0"><div class="sub" id="leagueSub">Softball League</div><h1 id="leagueName">League Scorebook</h1></div>
     </div>
     <span class="syncdot" id="syncDot" title="Sync status" role="img" aria-label="Sync status: starting"></span>
-    <button class="iconbtn" id="menuBtn" aria-label="Settings">⚙</button>
+    <button class="rolebtn" id="roleBtn" title="Switch">👀</button>
   </header>
-
-  <nav class="tabs" id="tabs" role="tablist" aria-label="Main sections">
-    <button data-tab="games" role="tab" aria-selected="true" aria-controls="view" id="tab-games"><span class="ti" aria-hidden="true">⚾</span>Games</button>
-    <button data-tab="score" role="tab" aria-selected="false" aria-controls="view" id="tab-score"><span class="ti" aria-hidden="true">📖</span>Scorebook</button>
-    <button data-tab="stats" role="tab" aria-selected="false" aria-controls="view" id="tab-stats"><span class="ti" aria-hidden="true">📊</span>Stats</button>
-    <button data-tab="roster" role="tab" aria-selected="false" aria-controls="view" id="tab-roster"><span class="ti" aria-hidden="true">👥</span>Teams</button>
-  </nav>
-
-  <main id="main"><div class="wrap" id="view" role="tabpanel" aria-labelledby="tab-games" tabindex="-1"></div></main>
+  <nav class="tabs" id="tabs" role="tablist" aria-label="Sections"></nav>
+  <main id="main"><div class="wrap" id="view" role="tabpanel" tabindex="-1"></div></main>
 </div>
-
-<div class="scrim" id="scrim">
-  <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" tabindex="-1"></div>
-</div>
+<div class="picker" id="picker" role="dialog" aria-modal="true" aria-label="How are you using this?" hidden></div>
+<div class="scrim" id="scrim"><div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Details" tabindex="-1"></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 <div class="sr-only" id="liveRegion" role="status" aria-live="assertive" aria-atomic="true"></div>
 
 <script>
 "use strict";
-/* ============================================================
-   Church Softball League Scorebook  —  single file, no build step
-   Local cache: IndexedDB.  Shared copy: Firestore.
-   Stats roll up: plate appearance -> game -> season -> career.
-============================================================ */
-
 /* ---------- Result definitions (slow-pitch softball) ----------
    `out` is the number of outs charged to the BATTER. Runners retired
    on the same play are recorded separately in pa.outsOnBases, so a
@@ -439,7 +523,7 @@ let ui = { tab:'games', gameId:null, scoreSide:'away', book:'home',
 
 function blankDB(){
   return { meta:{ league:'Softball League', name:'League Scorebook', season:THIS_YEAR,
-                  leagueCode:'', schema:SCHEMA, detailKeep:DEFAULT_DETAIL_KEEP },
+                  leagueCode:'', schema:SCHEMA, detailKeep:DEFAULT_DETAIL_KEEP, pin:'' },
            teams:[], players:[], games:[] };
 }
 
@@ -495,9 +579,14 @@ function migrate(d){
   if(typeof d.meta.detailKeep!=='number' || d.meta.detailKeep<1) d.meta.detailKeep=DEFAULT_DETAIL_KEEP;
   delete d.meta.activeGameId;                 // now device-local, see ACTIVE_KEY
 
-  d.teams.forEach(t=>{ t.roster=Array.isArray(t.roster)?t.roster:[]; });
+  d.teams.forEach(t=>{ t.roster=Array.isArray(t.roster)?t.roster:[]; if(!t.season) t.season=d.meta.season; });
+  d.players.forEach(p=>{ if(p.active===undefined) p.active=true; });
+  d.meta.pin=d.meta.pin||'';
 
   d.games.forEach(g=>{
+    g.type=g.type==='playoff'?'playoff':'regular';
+    g.innings=g.innings||(g.type==='playoff'?9:7);
+    g.time=g.time||'';
     g.lineups=g.lineups||{away:[],home:[]};
     g.lineups.away=Array.isArray(g.lineups.away)?g.lineups.away:[];
     g.lineups.home=Array.isArray(g.lineups.home)?g.lineups.home:[];
@@ -702,8 +791,8 @@ function cloudError(where,err){
 function handleMetaSnapshot(data, pending){
   if(!data){
     cloud.hydrated=true;
-    if(dataWeight(DB)>0) pushMeta();
-    else cloudStatus('Connected','ok');
+    if(dataWeight(DB)===0){ seedDB(); render(); }
+    pushEverything(); cloudStatus('Connected','ok');
     return 'seed';
   }
   if(data.kind!=='league-v2'){
@@ -947,160 +1036,14 @@ document.addEventListener('keydown',e=>{
 });
 
 /* ============================================================
-   ROUTER  (keeps your place in the page — see finding #10)
-============================================================ */
-const SCROLLERS=['#main','#gridScroll','#statsScroll'];
-function render(opts){
-  opts=opts||{};
-  const keep={};
-  if(!opts.resetScroll) SCROLLERS.forEach(sel=>{ const el=$(sel); if(el) keep[sel]={t:el.scrollTop,l:el.scrollLeft}; });
-
-  $('#leagueName').textContent = DB.meta.name||'League Scorebook';
-  $('#leagueSub').textContent = DB.meta.league||'Softball League';
-  document.querySelectorAll('#tabs button').forEach(b=>{
-    const on=b.dataset.tab===ui.tab;
-    b.setAttribute('aria-selected', on?'true':'false');
-  });
-  $('#view').setAttribute('aria-labelledby','tab-'+ui.tab);
-
-  const v=$('#view');
-  if(ui.tab==='games') v.innerHTML=viewGames();
-  else if(ui.tab==='score') v.innerHTML=viewScore();
-  else if(ui.tab==='stats') v.innerHTML=viewStats();
-  else if(ui.tab==='roster') v.innerHTML=viewRoster();
-
-  if(opts.resetScroll){ $('#main').scrollTop=0; }
-  else SCROLLERS.forEach(sel=>{ const el=$(sel), s=keep[sel]; if(el&&s){ el.scrollTop=s.t; el.scrollLeft=s.l; } });
-}
-document.querySelectorAll('#tabs button').forEach(b=>{
-  b.addEventListener('click',()=>{ ui.tab=b.dataset.tab; render({resetScroll:true}); });
-});
-/* arrow-key navigation between tabs, as a tablist should have */
-$('#tabs').addEventListener('keydown',e=>{
-  const keys=['ArrowLeft','ArrowRight','Home','End'];
-  if(!keys.includes(e.key)) return;
-  e.preventDefault();
-  const bs=[...document.querySelectorAll('#tabs button')];
-  const i=bs.indexOf(document.activeElement); if(i<0) return;
-  let j = e.key==='ArrowLeft'? i-1 : e.key==='ArrowRight'? i+1 : e.key==='Home'? 0 : bs.length-1;
-  j=(j+bs.length)%bs.length;
-  bs[j].focus(); bs[j].click();
-});
-
-/* ============================================================
-   GAMES
-============================================================ */
-function viewGames(){
-  let h=`<div class="section-eyebrow">Schedule</div>`;
-  h+=`<button class="btn block seam" onclick="newGameSheet()">＋ New Game</button>`;
-  if(!DB.games.length){
-    h+=`<div class="empty"><div class="big" aria-hidden="true">⚾</div>No games yet.<br>Create one to start keeping score.</div>`;
-    if(!DB.teams.length) h+=`<div class="fab-note">Tip: add your teams &amp; players in the <b>Teams</b> tab first.</div>`;
-    return h;
-  }
-
-  const agId=activeGameId();
-  const ag=game(agId);
-  if(ag){
-    const aw=team(ag.away), hm=team(ag.home), s=gameScore(ag);
-    const diff = bothBooksActive(ag) && bookDiffs(ag).length;
-    h+=`<div class="section-eyebrow" style="margin-top:18px">On the scorecard</div>`;
-    h+=`<div class="card feat">
-      <button class="feat-status ${ag.final?'fin':''}" style="width:100%;text-align:left" onclick="openGame('${ag.id}')">${esc(liveLabel(ag))} — resume scoring</button>
-      <div class="feat-body">
-        <div class="feat-team"><span class="ft-name">${esc(aw?aw.name:'Away')}</span><span class="ft-score mono">${s.away}</span></div>
-        <div class="feat-team"><span class="ft-name">${esc(hm?hm.name:'Home')}</span><span class="ft-score mono">${s.home}</span></div>
-      </div>
-      <div class="feat-foot">
-        <span class="tag">${esc(ag.date||'')}${ag.note?' · '+esc(ag.note):''}</span>
-        ${diff?`<span class="diff-chip">⚠ books disagree</span>`:''}
-        <span class="grow"></span>
-        <button class="btn sm ghost" onclick="openBoxScore('${ag.id}')">Box score</button>
-        <button class="btn sm" onclick="openGame('${ag.id}')">Resume →</button>
-      </div>
-    </div>`;
-  }
-
-  const rest=DB.games.filter(g=>g.id!==agId);
-  const byYear={};
-  rest.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')).forEach(g=>{ (byYear[g.year]=byYear[g.year]||[]).push(g); });
-  Object.keys(byYear).sort((a,b)=>b-a).forEach(y=>{
-    h+=`<div class="section-eyebrow" style="margin-top:16px">${esc(y)} Season</div><div class="card">`;
-    byYear[y].forEach(g=>{
-      const aw=team(g.away), hm=team(g.home), s=gameScore(g);
-      const lbl=liveLabel(g);
-      const col = g.final?'var(--seam)':(lbl==='Not started'?'var(--ink-soft)':'var(--field)');
-      const diff = bothBooksActive(g) && bookDiffs(g).length;
-      h+=`<button class="list-item" onclick="openGame('${g.id}')">
-        <div class="grow">
-          <div style="font-size:15px;font-weight:600;letter-spacing:.02em">${esc(aw?aw.name:'Away')} <span class="muted">@</span> ${esc(hm?hm.name:'Home')}</div>
-          <div class="tag">${esc(g.date||'')}${g.note?' · '+esc(g.note):''}${diff?' · ⚠ books disagree':''}
-            ${g.archived?'<span class="arch-chip">archived</span>':''}</div>
-        </div>
-        <div class="mono" style="text-align:right;font-size:15px;font-weight:700">
-          ${s.away}<span class="muted">–</span>${s.home}
-          <div class="tag" style="color:${col}">${esc(lbl)}</div>
-        </div>
-      </button>`;
-    });
-    h+=`</div>`;
-  });
-  return h;
-}
-
-function newGameSheet(){
-  if(DB.teams.length<2){
-    openSheet('Add teams first',`<div class="sh-sub">You need at least two teams in your league before scheduling a game.</div>
-      <button class="btn block" onclick="closeSheet();ui.tab='roster';render({resetScroll:true})">Go to Teams</button>`);
-    return;
-  }
-  const opts=DB.teams.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('');
-  openSheet('New Game',`<div class="sh-sub">Pick the two teams and the date.</div>
-    <label class="field"><span>Away team</span><select class="sel" id="ngAway">${opts}</select></label>
-    <label class="field"><span>Home team</span><select class="sel" id="ngHome">${opts}</select></label>
-    <div class="row"><label class="field grow"><span>Date</span><input class="inp" type="date" id="ngDate" value="${todayStr()}"></label>
-    <label class="field" style="width:96px"><span>Season</span><input class="inp mono" id="ngYear" value="${curSeason()}"></label></div>
-    <label class="field"><span>Note (optional)</span><input class="inp" id="ngNote" placeholder="Week 3, playoffs…"></label>
-    <div class="sheet-actions"><button class="btn ghost grow" onclick="closeSheet()">Cancel</button>
-    <button class="btn seam grow" onclick="createGame()">Create</button></div>`);
-  $('#ngHome').selectedIndex = Math.min(1, DB.teams.length-1);
-}
-function makeGame(date, year, away, home, note){
-  const g={ id:uid('g'), date, year:parseInt(year)||curSeason(), away, home, note:(note||'').trim(),
-            final:false, archived:false, box:null,
-            lineups:{away:[],home:[]}, pitchers:{away:null,home:null},
-            books:{ away:{pa:{}}, home:{pa:{}} } };
-  ['away','home'].forEach(side=>{ const t=team(g[side]); if(t) g.lineups[side]=t.roster.slice(); });
-  DB.games.push(g);
-  return g;
-}
-function createGame(){
-  const away=$('#ngAway').value, home=$('#ngHome').value;
-  if(away===home){ toast('Pick two different teams'); return; }
-  const g=makeGame($('#ngDate').value, $('#ngYear').value, away, home, $('#ngNote').value);
-  saveGame(g.id); closeSheet(); openGame(g.id);
-}
-function openGame(id){
-  const g=game(id); if(!g) return;
-  if(g.archived){
-    toast('This game is archived — box score only');
-    openBoxScore(id); return;
-  }
-  ui.gameId=id; setActiveGameId(id);
-  ui.scoreSide='away'; ui.tab='score';
-  render({resetScroll:true});
-  if(!keeperRole()) chooseRoleSheet();
-}
-
-/* ============================================================
    SCOREBOOK
 ============================================================ */
 const INN_MIN=7;
 function gameInnings(g){
-  let mx=INN_MIN;
+  let mx=g.innings||INN_MIN;
   if(g.box && g.box.innings){ ['away','home'].forEach(s=>{ mx=Math.max(mx,(g.box.innings[s]||[]).length); }); }
   BOOKS.forEach(bk=>{ Object.keys(gpa(g,bk)).forEach(k=>{ const inn=parseKey(k).inn; if(inn>mx) mx=inn; }); });
-  return Math.max(mx, g._innings||INN_MIN);
+  return Math.max(mx, g._innings||g.innings||INN_MIN);
 }
 
 /* --- sequence within a half-inning --- */
@@ -1195,7 +1138,7 @@ function viewScore(){
   const diffKeys = new Set(diffs.map(d=>d.key));
 
   let h=`<div class="sb-head">
-    <button class="btn sm ghost" onclick="ui.tab='games';render({resetScroll:true})">‹ Games</button>
+    <button class="btn sm ghost" onclick="ui.scorecard=false;render({resetScroll:true})">‹ Back</button>
     <div class="grow muted" style="text-align:center;font-size:12px;letter-spacing:.04em">${esc(g.date||'')}</div>
     <button class="btn sm ghost" onclick="openBoxScore('${g.id}')">Box</button>
     <button class="btn sm" onclick="gameMenu()" aria-label="Game menu">⋯</button>
@@ -1205,8 +1148,8 @@ function viewScore(){
   h+=`<div class="row" style="margin-bottom:8px;align-items:center;gap:8px">
     <span class="tag" style="white-space:nowrap">Book:</span>
     <div class="teamtoggle grow" style="justify-content:center" role="group" aria-label="Which keeper's book">
-      <button aria-pressed="${book==='away'}" onclick="setBook('away')">Away${mine==='away'?' (you)':''} · ${paCount(g,'away')}</button>
-      <button aria-pressed="${book==='home'}" onclick="setBook('home')">Home${mine==='home'?' (you)':''} · ${paCount(g,'home')}</button>
+      <button aria-pressed="${book==='away'}" onclick="setBook('away')">${esc((team(g.away)||{}).name||'Away')}${mine==='away'?' (you)':''} · ${paCount(g,'away')}</button>
+      <button aria-pressed="${book==='home'}" onclick="setBook('home')">${esc((team(g.home)||{}).name||'Home')}${mine==='home'?' (you)':''} · ${paCount(g,'home')}</button>
     </div></div>`;
 
   if(diffs.length){
@@ -1237,7 +1180,7 @@ function viewScore(){
 
   if(!lineup.length){
     h+=`<div class="empty"><div class="big" aria-hidden="true">👥</div>No batters in this lineup yet.</div>
-        <button class="btn block seam" onclick="editLineup('${side}')">Set ${esc(battingTeam?battingTeam.name:'')} Lineup</button>`;
+        <button class="btn block seam" onclick="openLineupForScorecard('${side}')">Set ${esc(battingTeam?battingTeam.name:'')} Lineup</button>`;
     return h;
   }
 
@@ -1277,10 +1220,9 @@ function viewScore(){
   h+=`<td>${tot.ab}</td><td>${tot.r}</td><td>${tot.h}</td><td>${tot.rbi}</td></tr></tfoot></table></div>`;
 
   h+=`<div class="row addbat" style="gap:8px;flex-wrap:wrap">
-    <button class="btn sm ghost grow" onclick="editLineup('${side}')">Edit lineup</button>
+    <button class="btn sm ghost grow" onclick="openLineupForScorecard('${side}')">Edit lineup</button>
     <button class="btn sm ghost grow" onclick="addInning('${g.id}')">＋ Inning</button>
   </div>`;
-  h+=`<div class="fab-note">You're keeping the <b>${BOOK_LABEL[book]}</b> book. Tap a box to record the play; tap a base to advance the runner, home to score.</div>`;
   return h;
 }
 function cellLabel(p,inn,seq,pa,slots){
@@ -1653,100 +1595,6 @@ function clearPA(){
   toast('Play cleared','Undo',undoLast);
 }
 
-/* ----- game menu ----- */
-function gameMenu(){
-  const g=game(activeGameId()); if(!g) return;
-  const aw=team(g.away), hm=team(g.home);
-  const pOpts=(side)=>{
-    const t=team(g[side]); const roster=t?t.roster:[];
-    return `<option value="">— none —</option>`+roster.map(pid=>
-      `<option value="${esc(pid)}" ${g.pitchers[side]===pid?'selected':''}>${esc(pname(pid))}</option>`).join('');
-  };
-  openSheet('Game',`<div class="sh-sub">${esc(aw?aw.name:'')} @ ${esc(hm?hm.name:'')} · ${esc(g.date||'')}</div>
-    <button class="btn block ${g.final?'ghost':'seam'}" onclick="toggleFinal()">${g.final?'Mark in progress':'Mark game FINAL'}</button>
-    <div class="group-label">Pitchers</div>
-    <label class="field"><span>${esc(aw?aw.name:'Away')} pitcher</span><select class="sel" id="pitAway" onchange="setPitcher('away',this.value)">${pOpts('away')}</select></label>
-    <label class="field"><span>${esc(hm?hm.name:'Home')} pitcher</span><select class="sel" id="pitHome" onchange="setPitcher('home',this.value)">${pOpts('home')}</select></label>
-    <div class="hint">Slow-pitch usually runs one pitcher a game. Their line is built from the other team's at-bats.</div>
-    <div class="group-label">Lineups</div>
-    <button class="btn block ghost" onclick="editLineup('away')">Edit ${esc(aw?aw.name:'away')} lineup</button>
-    <div style="height:8px"></div>
-    <button class="btn block ghost" onclick="editLineup('home')">Edit ${esc(hm?hm.name:'home')} lineup</button>
-    <div class="group-label">Other</div>
-    <button class="btn block ghost" onclick="openBoxScore('${g.id}')">Box score</button>
-    <div style="height:8px"></div>
-    <button class="btn block ghost danger" onclick="deleteGame()">Delete game</button>`);
-}
-function setPitcher(side,pid){ const g=game(activeGameId()); if(!g) return; g.pitchers[side]=pid||null; saveGame(g.id); }
-function toggleFinal(){
-  const g=game(activeGameId()); if(!g) return;
-  g.final=!g.final; saveGame(g.id); closeSheet(); render();
-  toast(g.final?'Game marked final':'Reopened');
-  if(g.final) maybeArchive();
-}
-function deleteGame(){
-  const g=game(activeGameId()); if(!g) return;
-  if(!confirm('Delete this game and its scoring? Stats from it will be removed.')) return;
-  snapshotUndo('delete a game');
-  const gid=g.id;
-  setActiveGameId(null);
-  DB.games=DB.games.filter(x=>x.id!==gid);
-  touch(); saveLocal(); deleteGameCloud(gid);
-  closeSheet(); ui.tab='games'; render({resetScroll:true});
-  toast('Game deleted','Undo',undoLast);
-}
-
-/* ----- lineup editor ----- */
-function editLineup(side){
-  const g=game(activeGameId()); if(!g) return;
-  const t=team(g[side]);
-  const lineup=g.lineups[side];
-  const roster=t?t.roster:[];
-  const bench=roster.filter(pid=>!lineup.includes(pid));
-  let h=`<div class="sh-sub">Order them top to bottom. Add anyone from the roster.</div>`;
-  h+=`<div class="card"><div style="max-height:46vh;overflow:auto">`;
-  if(!lineup.length) h+=`<div class="empty" style="padding:20px">No batters yet — add from below.</div>`;
-  lineup.forEach((pid,i)=>{
-    const p=player(pid);
-    h+=`<div class="list-item">
-      <div class="ordercell mono" style="width:22px;border-radius:5px;padding:3px 0;text-align:center;background:var(--paper-2)">${i+1}</div>
-      <div class="grow"><div style="font-weight:600">${esc(p?p.name:'?')}</div><div class="tag">${esc(p&&p.pos||'')}${p&&p.num?' · #'+esc(p.num):''}</div></div>
-      <div class="reorder">
-        <button onclick="moveLineup('${side}',${i},-1)" aria-label="Move ${esc(p?p.name:'')} up">▲</button>
-        <button onclick="moveLineup('${side}',${i},1)" aria-label="Move ${esc(p?p.name:'')} down">▼</button></div>
-      <button class="linkbtn" onclick="removeFromLineup('${side}','${esc(pid)}')" aria-label="Remove ${esc(p?p.name:'')} from lineup">remove</button>
-    </div>`;
-  });
-  h+=`</div></div>`;
-  h+=`<div class="group-label">Add to lineup</div>`;
-  if(!t) h+=`<div class="hint">This game has no team set.</div>`;
-  else if(!bench.length) h+=`<div class="hint">Everyone on the roster is batting. Add more players in the Teams tab.</div>`;
-  else h+=`<div class="chiprow">`+bench.map(pid=>{const p=player(pid);return `<button class="chip" style="font-family:Oswald;font-size:13px;padding:8px 11px" onclick="addToLineup('${side}','${esc(pid)}')">＋ ${esc(p?p.name:'?')}</button>`;}).join('')+`</div>`;
-  h+=`<div style="height:10px"></div><button class="btn block ghost sm" onclick="quickAddPlayer('${side}')">＋ New player (not on roster)</button>`;
-  h+=`<div class="sheet-actions"><button class="btn seam block" onclick="closeSheet();render()">Done</button></div>`;
-  openSheet((t?t.name:side)+' lineup', h);
-}
-function moveLineup(side,i,dir){ const g=game(activeGameId()); const L=g.lineups[side]; const j=i+dir; if(j<0||j>=L.length) return; [L[i],L[j]]=[L[j],L[i]]; saveGame(g.id); editLineup(side); }
-function removeFromLineup(side,pid){ const g=game(activeGameId()); g.lineups[side]=g.lineups[side].filter(x=>x!==pid); saveGame(g.id); editLineup(side); }
-function addToLineup(side,pid){ const g=game(activeGameId()); if(!g.lineups[side].includes(pid)) g.lineups[side].push(pid); saveGame(g.id); editLineup(side); }
-function quickAddPlayer(side){
-  const g=game(activeGameId()); const t=team(g[side]);
-  openSheet('New player',`<div class="sh-sub">Adds to ${esc(t?t.name:'team')} &amp; this lineup.</div>
-    <label class="field"><span>Name</span><input class="inp" id="qpName" placeholder="Full name"></label>
-    <div class="row"><label class="field grow"><span>Position</span><input class="inp" id="qpPos" placeholder="e.g. SS, LF"></label>
-    <label class="field" style="width:90px"><span>Number</span><input class="inp mono" id="qpNum"></label></div>
-    <div class="sheet-actions"><button class="btn ghost grow" onclick="editLineup('${side}')">Back</button>
-    <button class="btn seam grow" onclick="commitQuickPlayer('${side}')">Add</button></div>`);
-  setTimeout(()=>{const el=$('#qpName'); if(el) el.focus();},60);
-}
-function commitQuickPlayer(side){
-  const name=$('#qpName').value.trim(); if(!name){ toast('Enter a name'); return; }
-  const g=game(activeGameId()); const t=team(g[side]);
-  const p={ id:uid('p'), name, pos:$('#qpPos').value.trim(), num:$('#qpNum').value.trim(), teamId:t?t.id:null };
-  DB.players.push(p); if(t) t.roster.push(p.id); g.lineups[side].push(p.id);
-  save(); saveGame(g.id); editLineup(side);
-}
-
 /* ============================================================
    STAT ROLLUPS
 ============================================================ */
@@ -1854,7 +1702,7 @@ function liveState(g){
   if(outs>=3){ if(half==='top') half='bot'; else { half='top'; inn++; } outs=0; }
   return {started:true, inning:inn, half, outs:Math.min(outs,3)};
 }
-function liveLabel(g){
+function liveLabelOld(g){
   if(g.final) return 'FINAL';
   const s=liveState(g);
   if(!s.started) return 'Not started';
@@ -1970,14 +1818,13 @@ function viewStats(){
   const scopeOpts=`<option value="career" ${ui.statScope==='career'?'selected':''}>All-time</option>`
     +ys.map(y=>`<option value="${y}" ${ui.statScope==y?'selected':''}>${y}</option>`).join('');
   const teamOpts=`<option value="all">All teams</option>`
-    +DB.teams.map(t=>`<option value="${esc(t.id)}" ${ui.statTeam===t.id?'selected':''}>${esc(t.name)}</option>`).join('');
+    +seasonTeams(ui.statScope==='career'?curSeason():+ui.statScope).map(t=>`<option value="${esc(t.id)}" ${ui.statTeam===t.id?'selected':''}>${esc(t.name)}</option>`).join('');
 
   let h=`<div class="section-eyebrow">Statistics</div>`;
   h+=`<div class="seg" style="margin-bottom:12px" role="group" aria-label="Statistics view">
       <button aria-pressed="${ui.statView==='batting'}" onclick="setStatView('batting')">Batting</button>
       <button aria-pressed="${ui.statView==='pitching'}" onclick="setStatView('pitching')">Pitching</button>
       <button aria-pressed="${ui.statView==='teams'}" onclick="setStatView('teams')">Team</button>
-      <button aria-pressed="${ui.statView==='standings'}" onclick="setStatView('standings')">Standings</button>
     </div>`;
   h+=`<div class="scope-row">
       <label class="sr-only" for="scopeSel">Season</label>
@@ -1986,7 +1833,7 @@ function viewStats(){
         <select class="sel" id="teamSel" onchange="ui.statTeam=this.value;render()">${teamOpts}</select>`:''}
     </div>`;
 
-  if(ui.statView==='standings') return h+standingsTable();
+  if(ui.statView==='standings') ui.statView='batting';
   if(ui.statView==='pitching')  return h+pitchingTable();
   if(ui.statView==='teams')     return h+teamBattingTable();
 
@@ -2007,7 +1854,7 @@ function viewStats(){
   cols.forEach(c=> h+=`<th scope="col" aria-sort="${ariaSort(sc,c[0])}"><button onclick="sortStat('${c[0]}')">${c[1]}${sortMark(sc,c[0])}</button></th>`);
   h+=`</tr></thead><tbody>`;
   rows.forEach(r=>{
-    const t=team(r.p.teamId);
+    const t=teamOf(r.p.id);
     h+=`<tr><td class="lname"><button onclick="openPlayerCard('${esc(r.p.id)}')">${esc(r.p.name)}<div class="tag">${esc(t?t.name:'')}</div></button></td>`;
     cols.forEach(c=>{
       const v=c[2](r.l);
@@ -2045,7 +1892,7 @@ function pitchingTable(){
     <th scope="col" class="lname">Pitcher</th><th scope="col">G</th><th scope="col">IP</th><th scope="col">BF</th>
     <th scope="col">H</th><th scope="col">R</th><th scope="col">BB</th><th scope="col">K</th><th scope="col">HR</th><th scope="col">R/G</th></tr></thead><tbody>`;
   rows.forEach(r=>{
-    const t=team(r.p.teamId), l=r.l;
+    const t=teamOf(r.p.id), l=r.l;
     h+=`<tr><td class="lname"><button onclick="openPlayerCard('${esc(r.p.id)}')">${esc(r.p.name)}<div class="tag">${esc(t?t.name:'')}</div></button></td>
       <td>${l.g}</td><td>${fmtIP(l.ip3)}</td><td>${l.bf}</td><td>${l.h}</td><td>${l.r}</td>
       <td>${l.bb}</td><td>${l.k}</td><td>${l.hr}</td><td class="hl">${l.g?(l.r/l.g).toFixed(1):'—'}</td></tr>`;
@@ -2091,7 +1938,7 @@ function standingsTable(){
   DB.teams.forEach(t=> tbl[t.id]={t,w:0,l:0,tie:0,rf:0,ra:0});
   DB.games.forEach(g=>{
     if(scope!=='career' && g.year!=scope) return;
-    if(!g.final) return;
+    if(!g.final || g.type==='playoff') return;
     if(!tbl[g.away]||!tbl[g.home]) return;
     const s=gameScore(g,null);
     tbl[g.away].rf+=s.away; tbl[g.away].ra+=s.home;
@@ -2129,7 +1976,7 @@ function exportStatsCSV(){
   const rows=DB.players.map(p=>({p,l:aggregate(p.id,ui.statScope,ui.statTeam)})).filter(r=>r.l.pa>0);
   const head=['Player','Team','G','PA','AB','R','H','2B','3B','HR','RBI','BB','HBP','SF','K','AVG','OBP','SLG','OPS'];
   const lines=[head.map(csvCell).join(',')];
-  rows.forEach(r=>{ const t=team(r.p.teamId), l=r.l;
+  rows.forEach(r=>{ const t=teamOf(r.p.id), l=r.l;
     lines.push([r.p.name,t?t.name:'',l.g,l.pa,l.ab,l.r,l.h,l.d,l.t,l.hr,l.rbi,l.bb,l.hbp,l.sf,l.k,
       fmt3(avg(l)),fmt3(obp(l)),fmt3(slg(l)),fmt3(ops(l))].map(csvCell).join(','));
   });
@@ -2237,7 +2084,7 @@ function showBoxText(txt){
 ============================================================ */
 function openPlayerCard(pid){
   const p=player(pid); if(!p) return;
-  const t=team(p.teamId);
+  const t=teamOf(pid);
   const career=aggregate(pid,'career','all');
   const pitch=aggregatePitching(pid,'career');
   let h=`<div class="sh-sub">${esc(t?t.name:'No team')}${p.pos?' · '+esc(p.pos):''}${p.num?' · #'+esc(p.num):''}</div>`;
@@ -2302,280 +2149,8 @@ function openPlayerCard(pid){
   }
   h+=`<div class="sheet-actions">
     <button class="btn ghost grow" onclick="closeSheet()">Close</button>
-    <button class="btn seam grow" onclick="closeSheet();editPlayerSheet('${esc(pid)}')">Edit player</button></div>`;
+    ${role()==='manager'?`<button class="btn seam grow" onclick="closeSheet();editPlayerMgr('${esc(pid)}')">Edit player</button>`:''}</div>`;
   openSheet(p.name, h);
-}
-
-/* ============================================================
-   TEAMS & PLAYERS
-============================================================ */
-function viewRoster(){
-  let h=`<div class="section-eyebrow">League Roster</div>`;
-  h+=`<button class="btn block seam" onclick="addTeamSheet()">＋ New Team</button>`;
-  if(!DB.teams.length){
-    h+=`<div class="empty"><div class="big" aria-hidden="true">👥</div>No teams yet.<br>Add the teams in your league.</div>`;
-    return h;
-  }
-  DB.teams.forEach(t=>{
-    h+=`<div class="card"><div class="card-pad row">
-      <div class="avatar" aria-hidden="true">${esc(initials(t.name))}</div>
-      <div class="grow"><div style="font-size:16px;font-weight:600">${esc(t.name)}</div>
-        <div class="tag">${t.roster.length} player${t.roster.length===1?'':'s'}</div></div>
-      <button class="btn sm ghost" onclick="addPlayerSheet('${esc(t.id)}')">＋ Player</button>
-      </div>`;
-    if(t.roster.length){
-      h+=`<div>`;
-      t.roster.forEach(pid=>{ const p=player(pid); if(!p) return;
-        const l=aggregate(pid,'career','all');
-        h+=`<button class="list-item" onclick="openPlayerCard('${esc(pid)}')">
-          <div class="avatar" style="background:var(--paper-2);color:var(--field);font-size:12px" aria-hidden="true">${esc(p.num||initials(p.name))}</div>
-          <div class="grow"><div style="font-weight:600">${esc(p.name)}</div>
-            <div class="tag">${esc(p.pos||'')}${l.pa>0?(p.pos?' · ':'')+l.g+'G · '+fmt3(avg(l))+' AVG':''}</div></div>
-          <span class="linkbtn">card ›</span></button>`;
-      });
-      h+=`</div>`;
-    }
-    h+=`<div class="card-pad" style="border-top:1px solid var(--grid-soft)"><button class="linkbtn danger" onclick="deleteTeam('${esc(t.id)}')">Delete team</button></div></div>`;
-  });
-  h+=`<div class="fab-note">Players carry stats across every season automatically.</div>`;
-  return h;
-}
-function addTeamSheet(){
-  openSheet('New Team',`<div class="sh-sub">Add a team to your league.</div>
-    <label class="field"><span>Team name</span><input class="inp" id="tName" placeholder="e.g. Wildcats"></label>
-    <div class="sheet-actions"><button class="btn ghost grow" onclick="closeSheet()">Cancel</button>
-    <button class="btn seam grow" onclick="commitTeam()">Add team</button></div>`);
-  setTimeout(()=>{const el=$('#tName'); if(el) el.focus();},60);
-}
-function commitTeam(){ const n=$('#tName').value.trim(); if(!n){toast('Enter a name');return;} DB.teams.push({id:uid('t'),name:n,roster:[]}); save(); closeSheet(); render(); }
-function deleteTeam(id){
-  if(!confirm('Delete this team? Its players stay in the league but lose their team tag. Games involving it are kept.')) return;
-  snapshotUndo('delete a team');
-  DB.players.forEach(p=>{ if(p.teamId===id) p.teamId=null; });
-  DB.teams=DB.teams.filter(t=>t.id!==id);
-  save(); render(); toast('Team deleted','Undo',undoLast);
-}
-function addPlayerSheet(teamId){
-  openSheet('New Player',`<div class="sh-sub">${esc(team(teamId)?team(teamId).name:'')}</div>
-    <label class="field"><span>Name</span><input class="inp" id="pName" placeholder="Full name"></label>
-    <div class="row"><label class="field grow"><span>Position</span><input class="inp" id="pPos" placeholder="e.g. SS, P, LF"></label>
-    <label class="field" style="width:92px"><span>Number</span><input class="inp mono" id="pNum"></label></div>
-    <div class="sheet-actions"><button class="btn ghost grow" onclick="closeSheet()">Cancel</button>
-    <button class="btn seam grow" onclick="commitPlayer('${esc(teamId)}')">Add player</button></div>`);
-  setTimeout(()=>{const el=$('#pName'); if(el) el.focus();},60);
-}
-function commitPlayer(teamId){
-  const n=$('#pName').value.trim(); if(!n){toast('Enter a name');return;}
-  const p={id:uid('p'),name:n,pos:$('#pPos').value.trim(),num:$('#pNum').value.trim(),teamId};
-  DB.players.push(p); const t=team(teamId); if(t) t.roster.push(p.id); save(); closeSheet(); render();
-}
-function editPlayerSheet(pid){
-  const p=player(pid); if(!p) return;
-  const teamOpts=`<option value="">— no team —</option>`+DB.teams.map(t=>`<option value="${esc(t.id)}" ${p.teamId===t.id?'selected':''}>${esc(t.name)}</option>`).join('');
-  openSheet('Edit Player',`<div class="sh-sub">Stats follow this player across all seasons.</div>
-    <label class="field"><span>Name</span><input class="inp" id="epName" value="${esc(p.name)}"></label>
-    <div class="row"><label class="field grow"><span>Position</span><input class="inp" id="epPos" value="${esc(p.pos||'')}"></label>
-    <label class="field" style="width:92px"><span>Number</span><input class="inp mono" id="epNum" value="${esc(p.num||'')}"></label></div>
-    <label class="field"><span>Team</span><select class="sel" id="epTeam">${teamOpts}</select></label>
-    <div class="sheet-actions"><button class="btn ghost" onclick="deletePlayer('${esc(pid)}')"><span class="danger">Delete</span></button>
-    <button class="btn seam grow" onclick="savePlayer('${esc(pid)}')">Save</button></div>`);
-}
-function savePlayer(pid){
-  const p=player(pid); if(!p) return;
-  p.name=$('#epName').value.trim()||p.name; p.pos=$('#epPos').value.trim(); p.num=$('#epNum').value.trim();
-  const newTeam=$('#epTeam').value||null;
-  if(newTeam!==p.teamId){
-    const old=team(p.teamId); if(old) old.roster=old.roster.filter(x=>x!==pid);
-    const nt=team(newTeam); if(nt && !nt.roster.includes(pid)) nt.roster.push(pid);
-    p.teamId=newTeam;
-  }
-  save(); closeSheet(); render();
-}
-function deletePlayer(pid){
-  if(!confirm('Delete this player? Their stats and any scoring tied to them will be lost.')) return;
-  snapshotUndo('delete a player');
-  const p=player(pid); const t=team(p.teamId); if(t) t.roster=t.roster.filter(x=>x!==pid);
-  DB.players=DB.players.filter(x=>x.id!==pid);
-  const touched=[];
-  DB.games.forEach(g=>{
-    let hit=false;
-    ['away','home'].forEach(s=>{
-      if(g.lineups[s].includes(pid)){ g.lineups[s]=g.lineups[s].filter(x=>x!==pid); hit=true; }
-      if(g.pitchers && g.pitchers[s]===pid){ g.pitchers[s]=null; hit=true; }
-    });
-    BOOKS.forEach(bk=>{ const pm=gpa(g,bk);
-      Object.keys(pm).forEach(k=>{ if(parseKey(k).pid===pid){ delete pm[k]; hit=true; } }); });
-    if(hit) touched.push(g.id);
-  });
-  save(); touched.forEach(pushGame);
-  closeSheet(); render(); toast('Player deleted','Undo',undoLast);
-}
-
-/* ============================================================
-   SETTINGS / SCHEDULE / BACKUP
-============================================================ */
-$('#menuBtn').addEventListener('click', openSettings);
-function openSettings(){
-  const teamOpts=DB.teams.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('');
-  const today=todayStr();
-  const season=curSeason();
-
-  const sched=DB.games.filter(g=>g.year===season).sort((a,b)=>(a.date||'').localeCompare(b.date||''));
-  const schedRows = sched.length
-    ? sched.map(g=>{
-        const aw=team(g.away), hm=team(g.home);
-        return `<div class="list-item" style="padding:9px 12px">
-          <div class="grow"><div style="font-size:13px;font-weight:600">${esc(aw?aw.name:'?')} <span class="muted">@</span> ${esc(hm?hm.name:'?')}</div>
-          <div class="tag">${esc(g.date||'TBD')}${g.note?' · '+esc(g.note):''}${g.final?' · FINAL':''}${g.archived?' · archived':''}</div></div>
-          <button class="linkbtn" onclick="closeSheet();openGame('${esc(g.id)}')">open</button>
-          <button class="linkbtn danger" onclick="deleteScheduled('${esc(g.id)}')" aria-label="Delete this game">✕</button></div>`;
-      }).join('')
-    : `<div class="hint" style="padding:10px 2px">No games scheduled for ${season} yet.</div>`;
-
-  const cfg=cloudConfigured();
-  const nDetail=detailedGames().length, nArch=DB.games.filter(g=>g.archived).length;
-  const nPending=archiveCandidates().length;
-
-  openSheet('Settings',`<div class="sh-sub">League, season, schedule, sync &amp; backup.</div>
-
-    <div class="group-label">League</div>
-    <label class="field"><span>League name (subtitle)</span><input class="inp" id="stLeague" value="${esc(DB.meta.league||'')}"></label>
-    <label class="field"><span>Scorebook title</span><input class="inp" id="stName" value="${esc(DB.meta.name||'')}"></label>
-    <button class="btn block sm" onclick="saveMeta()">Save details</button>
-
-    <div class="group-label">Season</div>
-    <div class="card-pad" style="background:var(--chalk);border:1px solid var(--grid-soft);border-radius:10px;display:flex;align-items:center;gap:12px">
-      <div><div class="tag">Current season</div><div class="mono" style="font-size:26px;font-weight:700;color:var(--field)">${season}</div></div>
-      <div class="grow"></div>
-      <button class="btn sm" onclick="advanceSeason()">Advance to ${season+1} →</button>
-    </div>
-    <div class="hint">Advancing keeps every team and player — it just starts a fresh season. New games default to the current season; past seasons stay in Stats and in the all-time totals.</div>
-    <div class="row" style="gap:8px;margin-top:8px">
-      <label class="field grow" style="margin:0"><span>Set season manually</span><input class="inp mono" id="stSeason" value="${season}"></label>
-      <button class="btn ghost sm" style="align-self:flex-end" onclick="setSeasonManual()">Set</button>
-    </div>
-
-    <div class="group-label">Schedule · ${season}</div>
-    ${DB.teams.length<2
-      ? `<div class="hint">Add at least two teams (Teams tab) to build a schedule.</div>`
-      : `<div class="card" style="margin-bottom:10px"><div style="max-height:34vh;overflow:auto">${schedRows}</div></div>
-         <div class="row" style="gap:6px">
-           <label class="sr-only" for="scAway">Away team</label><select class="sel" id="scAway" style="flex:1">${teamOpts}</select>
-           <span class="muted" style="font-size:12px">@</span>
-           <label class="sr-only" for="scHome">Home team</label><select class="sel" id="scHome" style="flex:1">${teamOpts}</select>
-         </div>
-         <div class="row" style="gap:6px;margin-top:6px">
-           <label class="sr-only" for="scDate">Date</label>
-           <input class="inp" type="date" id="scDate" value="${today}" style="flex:1">
-           <button class="btn seam sm" onclick="addScheduled()">＋ Add</button>
-         </div>
-         <div style="height:10px"></div>
-         <div class="row" style="gap:6px">
-           <label class="field grow" style="margin:0"><span>Round-robin start</span><input class="inp" type="date" id="rrStart" value="${today}"></label>
-           <label class="field" style="width:92px;margin:0"><span>Rounds</span><input class="inp mono" id="rrRounds" value="1"></label>
-           <button class="btn ghost sm" style="align-self:flex-end" onclick="genRoundRobin()">Generate</button>
-         </div>
-         <div class="hint">Round-robin creates one game per matchup per round, a week apart. Matchups you already have scheduled this season are skipped, so running it twice won't duplicate them.</div>`}
-
-    <div class="group-label">Storage</div>
-    <div class="card card-pad">
-      <div class="kv"><span class="k">Games with full play-by-play</span><span class="v">${nDetail}</span></div>
-      <div class="kv"><span class="k">Archived (box score only)</span><span class="v">${nArch}</span></div>
-      <div class="kv"><span class="k">Ready to archive</span><span class="v">${nPending}</span></div>
-    </div>
-    <div class="row" style="gap:8px;margin-top:8px">
-      <label class="field grow" style="margin:0"><span>Keep play detail for the newest</span><input class="inp mono" id="stKeep" value="${DB.meta.detailKeep||DEFAULT_DETAIL_KEEP}"></label>
-      <button class="btn ghost sm" style="align-self:flex-end" onclick="setDetailKeep()">Set</button>
-    </div>
-    <div class="hint">Older <b>finished</b> games are archived: the box score and every season and career stat are kept forever, and only the tap-by-tap detail is retired. Nothing is ever archived while a game is still in progress.</div>
-    <button class="btn block ghost sm" style="margin-top:8px" onclick="archiveNow()" ${nPending?'':'disabled'}>Archive ${nPending} finished game${nPending===1?'':'s'} now</button>
-
-    <div class="group-label">Cloud sync</div>
-    <div class="hint">${cfg
-      ? 'Every device using this app shares one scorebook. Each game syncs on its own, and the two keepers write to separate books — so you can both score the same game at once without overwriting each other.'
-      : 'No Firebase config in the code, so this device keeps its own copy only.'}</div>
-    <div class="row" style="margin-top:10px;gap:8px;align-items:center;flex-wrap:wrap">
-      <span class="pill">Status: <b id="cloudStatus" style="margin-left:4px">${esc(cloud.status==='off'?(cfg?'Starting…':'Device only'):cloud.status)}</b></span>
-      ${cfg?`<button class="btn ghost sm" onclick="reconnectCloud()">Reconnect</button>
-             <button class="btn ghost sm" onclick="showRulesHelp()">Rules</button>`:''}
-    </div>
-
-    <div class="group-label">Backup</div>
-    <div class="hint">Export a backup before clearing your browser or moving phones.</div>
-    <div class="row" style="gap:8px;margin-top:10px">
-      <button class="btn ghost grow sm" onclick="exportBackup()">⤓ Export</button>
-      <button class="btn ghost grow sm" onclick="importBackup()">⤒ Import</button>
-    </div>
-
-    <div class="group-label">Reset</div>
-    <button class="btn block ghost sm danger" onclick="clearAllData()">Clear all data on this device</button>
-
-    <div class="group-label">About</div>
-    <div class="hint">Slow-pitch softball scorebook · two keepers per game with disagreements flagged live · automatic season and career stats.</div>`);
-}
-function saveMeta(){
-  DB.meta.league=$('#stLeague').value.trim()||DB.meta.league;
-  DB.meta.name=$('#stName').value.trim()||DB.meta.name;
-  save(); render(); toast('Saved');
-}
-function setDetailKeep(){
-  const n=parseInt($('#stKeep').value,10);
-  if(!n || n<1){ toast('Enter a number of games'); return; }
-  DB.meta.detailKeep=n; save(); openSettings(); toast('Keeping detail for the newest '+n+' games');
-}
-
-/* season */
-function advanceSeason(){ DB.meta.season=curSeason()+1; save(); render(); openSettings(); toast('Season is now '+DB.meta.season); }
-function setSeasonManual(){ const y=parseInt($('#stSeason').value,10); if(!y){ toast('Enter a year'); return; } DB.meta.season=y; save(); render(); openSettings(); toast('Season set to '+y); }
-
-/* schedule */
-function addScheduled(){
-  const away=$('#scAway').value, home=$('#scHome').value;
-  if(away===home){ toast('Pick two different teams'); return; }
-  const g=makeGame($('#scDate').value, curSeason(), away, home, '');
-  saveGame(g.id); openSettings(); toast('Game added to schedule');
-}
-function deleteScheduled(id){
-  const g=game(id); if(!g) return;
-  const hasScore=(paCount(g,'away')+paCount(g,'home'))>0 || g.archived;
-  if(hasScore && !confirm('This game has scoring recorded. Delete it anyway?')) return;
-  snapshotUndo('delete a game');
-  if(activeGameId()===id) setActiveGameId(null);
-  DB.games=DB.games.filter(x=>x.id!==id);
-  touch(); saveLocal(); deleteGameCloud(id);
-  openSettings(); render(); toast('Game deleted','Undo',undoLast);
-}
-function genRoundRobin(){
-  if(DB.teams.length<2){ toast('Need at least two teams'); return; }
-  const startStr=$('#rrStart').value;
-  const start=parseDateLocal(startStr);
-  if(!start){ toast('Pick a start date'); return; }
-  const rounds=Math.max(1,Math.min(10,parseInt($('#rrRounds').value,10)||1));
-  const ids=DB.teams.map(t=>t.id);
-  const existing=new Set();
-  DB.games.filter(g=>g.year===curSeason()).forEach(g=>existing.add([g.away,g.home].sort().join('~')));
-  const pairs=[];
-  for(let rd=0; rd<rounds; rd++){
-    for(let i=0;i<ids.length;i++) for(let j=i+1;j<ids.length;j++){
-      const key=[ids[i],ids[j]].sort().join('~');
-      if(rd===0 && existing.has(key)) continue;      // don't duplicate what's already scheduled
-      pairs.push([ids[i],ids[j],rd]);
-    }
-  }
-  if(!pairs.length){ toast('Every matchup is already scheduled'); return; }
-  if(!confirm(`Create ${pairs.length} game${pairs.length===1?'':'s'} for ${curSeason()}, one per week from ${startStr}?`)) return;
-  snapshotUndo('generate schedule');
-  const made=[];
-  pairs.forEach((p,idx)=>{
-    const d=new Date(start.getTime());
-    d.setDate(d.getDate()+7*idx);
-    const flip=(idx+p[2])%2;
-    const away= flip? p[1]:p[0], home= flip? p[0]:p[1];
-    made.push(makeGame(todayStr(d), curSeason(), away, home, 'Round robin'));
-  });
-  touch(); saveLocal(); made.forEach(g=>pushGame(g.id));
-  openSettings(); render();
-  toast(made.length+' games scheduled','Undo',undoLast);
 }
 
 /* cloud */
@@ -2622,14 +2197,707 @@ function download(name,text){
   setTimeout(()=>{ URL.revokeObjectURL(url); a.remove(); },200);
 }
 
+
+/* ============================================================
+   LAST SEASON'S TEAMS — loaded once into an empty league
+============================================================ */
+const SEED = { season:2026, teams:[
+  ['Red',   ['Linn','Biscuit','Dale','Cody','Kent','John','Colton M','Duke','A.J.','Braden','Dale Jr.']],
+  ['Blue',  ['Zack','Russ','Andrew','Dalton','Colton','Ethan','Gabe','Dawson','Jake','Jack H','Lucas']],
+  ['White', ['Brady','Tyson','Ross','Brad','Nick','Craig','Gavin','Daniel S.','Gus','Royce S.','Nolan']],
+  ['Black', ['Kaleb','Rhett','Owen','Dean','Eric','Ryan','Forrest','Trayce','Royce','Jack E','Daniel K']],
+  ['Green', ['Morgan','Roman','Nick','Damon','Evan','Dallas','Loren','Cody','Gavin','Harrison','James']],
+  ['Orange',['Trevor','Roman','Blair','Marcus','Dirk','Jaren','Boone','Jacob E','Warren','Rick','Gideon']],
+  ['Grey',  ['Koby','AJ','Kyle','Mikey','Dawson S.','Davis','Charley','Tony','Desmond','Rylan','Christopher']],
+  ['Brown', ['Ryder','Dylan','Hayden','Neil','Joe','Nate','Jaxson','Seth','Braden H.','Collin']]
+], pool:['Braxton'] };
+function seedDB(){
+  DB.meta.season=SEED.season;
+  SEED.teams.forEach(([name,names])=>{
+    const t={id:uid('t'),name,season:SEED.season,roster:[]};
+    names.forEach(n=>{ const p={id:uid('p'),name:n,active:true}; DB.players.push(p); t.roster.push(p.id); });
+    DB.teams.push(t);
+  });
+  SEED.pool.forEach(n=>DB.players.push({id:uid('p'),name:n,active:true}));
+  touch(); saveLocal();
+}
+function loadSeedNow(){
+  if(seasonTeams().length){ toast('There are already teams this season'); return; }
+  snapshotUndo('load last year\'s teams'); seedDB(); pushMeta(); render(); toast('Teams loaded','Undo',undoLast);
+}
+
+/* ============================================================
+   TEAMS BY SEASON, COLORS, PLAYER POOL
+============================================================ */
+const COLORS={red:'#c62828',blue:'#1e5bc6',white:'#ffffff',black:'#151515',green:'#2e7d32',orange:'#ef7d1a',
+  grey:'#8d9399',gray:'#8d9399',brown:'#6d4423',yellow:'#f2c91f',purple:'#7b3fb5',pink:'#e7609e',navy:'#1c2f5c',
+  maroon:'#7a1f2b',gold:'#c9a14a',teal:'#178a85',silver:'#bfc4c9',tan:'#d2b48c'};
+function teamColor(t){ if(!t) return '#ccc'; const w=String(t.name||'').toLowerCase().split(/\s+/); for(const x of w){ if(COLORS[x]) return COLORS[x]; } return '#9aa59f'; }
+function dot(t){ return `<span class="dot" style="background:${teamColor(t)}" aria-hidden="true"></span>`; }
+function tlabel(id){ const t=team(id); return dot(t)+esc(t?t.name:'?'); }
+function seasonTeams(y){ y=y||curSeason(); return DB.teams.filter(t=>(t.season||curSeason())==y); }
+function teamOf(pid,y){
+  const ts=seasonTeams(y); const t=ts.find(t=>t.roster.includes(pid)); if(t) return t;
+  if(y) return null;
+  const all=DB.teams.filter(t=>t.roster.includes(pid)).sort((a,b)=>(b.season||0)-(a.season||0));
+  return all[0]||null;
+}
+function poolPlayers(){ return DB.players.filter(p=>p.active!==false && !teamOf(p.id,curSeason())).sort(byName); }
+function byName(a,b){ return a.name.localeCompare(b.name); }
+function hasStats(pid){ return DB.games.some(g=>['away','home'].some(s=>playerGameLine(g,s,pid,null).pa>0)); }
+
+/* ============================================================
+   DATES & GAME STATUS
+============================================================ */
+function fmtTime(t){ if(!t) return ''; const [h,m]=t.split(':').map(Number); if(isNaN(h)) return t;
+  return ((h%12)||12)+':'+String(m||0).padStart(2,'0')+(h<12?' AM':' PM'); }
+function fmtDay(s){
+  const d=parseDateLocal(s); if(!d) return 'No date';
+  const t=todayStr(), tm=new Date(); tm.setDate(tm.getDate()+1);
+  if(s===t) return 'Today'; if(s===todayStr(tm)) return 'Tomorrow';
+  const y=new Date(); y.setDate(y.getDate()-1); if(s===todayStr(y)) return 'Yesterday';
+  return d.toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'});
+}
+function gameSortKey(g){ return (g.date||'9999')+' '+(g.time||'99:99'); }
+function started(g){ return g.archived || paCount(g,'away')+paCount(g,'home')>0; }
+function isLive(g){ return !g.final && started(g); }
+
+/* ============================================================
+   LIVE GAME STATE (half-inning, outs, who's up, who's on)
+============================================================ */
+function halfList(g){ const n=gameInnings(g)+2, H=[]; for(let i=1;i<=n;i++){ H.push(['away',i]); H.push(['home',i]); } return H; }
+function liveNow(g,book){
+  book=book||primaryBook(g);
+  const H=halfList(g); let last=-1;
+  H.forEach((h,i)=>{ if(paEntries(g,book,h[0],h[1]).length) last=i; });
+  let idx=last<0?0:last, outs=0;
+  if(last>=0){ outs=inningOuts(g,book,H[last][0],H[last][1]); if(outs>=3){ idx=last+1; outs=0; } }
+  const [side,inn]=H[idx];
+  const L=g.lineups[side]||[];
+  let lastE=null;
+  for(let i=1;i<=H.length/2;i++) paEntries(g,book,side,i).forEach(e=>{ lastE=e; });
+  const li=lastE?L.indexOf(lastE.q.pid):-1;
+  const batter=L.length?L[(li+1)%L.length]:null;
+  const onDeck=L.length>1?L[(li+2)%L.length]:null;
+  return { side, inning:inn, half:side==='away'?'top':'bot', outs, batter, onDeck,
+           runners:basesNow(g,book,side,inn), started:last>=0 };
+}
+/* Where every runner is standing right now, replaying the half-inning. */
+function basesNow(g,book,side,inn){
+  const entries=paEntries(g,book,side,inn), pos=new Map(), driven=new Set();
+  entries.forEach(e=>(e.pa.scoredBy||[]).forEach(k=>driven.add(k)));
+  entries.forEach(e=>{
+    const pa=e.pa;
+    if(pa.moves) Object.keys(pa.moves).forEach(k=>{ const b=pa.moves[k]; if(b>=1&&b<=3) pos.set(k,b); else pos.delete(k); });
+    (pa.scoredBy||[]).forEach(k=>pos.delete(k));
+    (pa.outsOnBases||[]).forEach(k=>pos.delete(k));
+    const def=RESULTS[pa.result];
+    if(def && !def.out && pa.bases>0 && pa.bases<4 && !(pa.scored && !driven.has(e.k))) pos.set(e.k,pa.bases);
+  });
+  /* a runner the scorecard later marked as scored has left the bases */
+  return [...pos.entries()].filter(([k])=>{ const pa=gpa(g,book)[k]; return !(pa&&pa.scored); })
+    .map(([key,base])=>({key,base,pid:parseKey(key).pid,name:pname(parseKey(key).pid)})).sort((a,b)=>b.base-a.base);
+}
+function liveLabel(g){
+  if(g.final) return 'Final';
+  if(!started(g)) return g.time?fmtTime(g.time):'Not started';
+  const s=liveNow(g);
+  return (s.half==='top'?'Top ':'Bottom ')+ORD_INN(s.inning);
+}
+function outsDots(n){ return `<span class="outs" aria-label="${n} out${n===1?'':'s'}">`+[0,1,2].map(i=>`<i class="${i<n?'on':''}"></i>`).join('')+`</span>`; }
+function miniDiamond(runners){
+  const on=b=>runners.some(r=>r.base===b);
+  const sq=(x,y,b)=>`<rect x="${x-7}" y="${y-7}" width="14" height="14" transform="rotate(45 ${x} ${y})" fill="${on(b)?'#1f4d3a':'#fff'}" stroke="#1f4d3a" stroke-width="2"/>`;
+  return `<svg viewBox="0 0 60 60" role="img" aria-label="${runners.length?'Runners on '+runners.map(r=>ORD(r.base)).join(', '):'Bases empty'}">
+    ${sq(48,30,1)}${sq(30,12,2)}${sq(12,30,3)}<rect x="25" y="43" width="10" height="10" fill="#fff" stroke="#1f4d3a" stroke-width="2"/></svg>`;
+}
+
+/* ============================================================
+   WHO IS USING THIS PHONE
+============================================================ */
+const ROLEK='sb_role', CAPK='sb_captain_team', MGRK='sb_mgr_ok';
+const ls={ get(k){ try{return localStorage.getItem(k);}catch(e){return null;} },
+           set(k,v){ try{ v==null?localStorage.removeItem(k):localStorage.setItem(k,v);}catch(e){} } };
+function role(){ const r=ls.get(ROLEK); return ['watch','score','captain','manager'].includes(r)?r:null; }
+const ROLE_LABEL={watch:'👀 Watching', score:'✏️ Scoring', captain:'🧢 Captain', manager:'🛠 League'};
+const TABS={
+  watch:  [['games','⚾','Games'],['standings','🏆','Standings'],['stats','📊','Stats']],
+  score:  [['score','✏️','Score'],['games','⚾','Games'],['standings','🏆','Standings'],['stats','📊','Stats']],
+  captain:[['team','🧢','My Team'],['games','⚾','Games'],['standings','🏆','Standings'],['stats','📊','Stats']],
+  manager:[['manage','🛠','League'],['games','⚾','Games'],['standings','🏆','Standings'],['stats','📊','Stats']]
+};
+function openPicker(step){
+  const el=$('#picker'); el.hidden=false; $('#app').setAttribute('aria-hidden','true');
+  let h='';
+  if(step==='captain'){
+    const ts=seasonTeams();
+    h=`<h2>Your team</h2><div class="teamgrid">`+ts.map(t=>`<button class="bigchoice" onclick="setCaptain('${esc(t.id)}')">${dot(t)} ${esc(t.name)}</button>`).join('')+`</div>`
+      +(ts.length?'':`<div style="opacity:.8">No teams yet.</div>`)
+      +`<button class="small" onclick="openPicker()">‹ Back</button>`;
+  }else if(step==='pin'){
+    h=`<h2>League PIN</h2><input class="inp mono" id="pinIn" inputmode="numeric" style="max-width:220px;font-size:28px;text-align:center" autocomplete="off">
+      <div style="height:14px"></div><button class="bigchoice" style="justify-content:center;max-width:220px" onclick="checkPin()">Go</button>
+      <button class="small" onclick="openPicker()">‹ Back</button>`;
+  }else{
+    h=`<h2>${esc(DB.meta.name||'Softball')}</h2>
+      <button class="bigchoice" onclick="setRole('watch')"><span class="em">👀</span>Watch the games</button>
+      <button class="bigchoice" onclick="setRole('score')"><span class="em">✏️</span>Keep score</button>
+      <button class="bigchoice" onclick="setRole('captain')"><span class="em">🧢</span>I'm a captain</button>
+      <button class="small" onclick="setRole('manager')">Run the league</button>`;
+  }
+  el.innerHTML=h;
+  const f=el.querySelector('input,button'); if(f) f.focus();
+}
+function closePicker(){ $('#picker').hidden=true; $('#app').removeAttribute('aria-hidden'); }
+function setRole(r){
+  if(r==='captain' && !team(ls.get(CAPK))){ ls.set(ROLEK,'captain'); openPicker('captain'); return; }
+  if(r==='manager' && DB.meta.pin && ls.get(MGRK)!==DB.meta.pin){ openPicker('pin'); return; }
+  ls.set(ROLEK,r); ui.tab=TABS[r][0][0]; closePicker(); render({resetScroll:true});
+}
+function setCaptain(id){ ls.set(CAPK,id); ls.set(ROLEK,'captain'); ui.tab='team'; closePicker(); render({resetScroll:true}); }
+function checkPin(){
+  const v=($('#pinIn').value||'').trim();
+  if(v===DB.meta.pin){ ls.set(MGRK,v); ls.set(ROLEK,'manager'); ui.tab='manage'; closePicker(); render({resetScroll:true}); }
+  else{ $('#pinIn').value=''; toast('Wrong PIN'); }
+}
+
+/* ============================================================
+   ROUTER
+============================================================ */
+const SCROLLERS=['#main','#gridScroll','#statsScroll'];
+function render(opts){
+  opts=opts||{};
+  const r=role();
+  if(!r){ openPicker(); return; }
+  const tabs=TABS[r];
+  if(!tabs.some(t=>t[0]===ui.tab)) ui.tab=tabs[0][0];
+  const keep={};
+  if(!opts.resetScroll) SCROLLERS.forEach(sel=>{ const el=$(sel); if(el) keep[sel]={t:el.scrollTop,l:el.scrollLeft}; });
+
+  $('#leagueName').textContent=DB.meta.name||'League Scorebook';
+  $('#leagueSub').textContent=(DB.meta.league||'Softball League')+' · '+curSeason();
+  $('#roleBtn').textContent=ROLE_LABEL[r]+' ▾';
+  $('#tabs').innerHTML=tabs.map(([id,ic,lb])=>
+    `<button role="tab" id="tab-${id}" aria-selected="${ui.tab===id}" aria-controls="view" tabindex="${ui.tab===id?0:-1}" onclick="goTab('${id}')"><span class="ti" aria-hidden="true">${ic}</span>${lb}</button>`).join('');
+  $('#view').setAttribute('aria-labelledby','tab-'+ui.tab);
+
+  const v=$('#view');
+  const views={games:viewWatch, standings:viewStandings, stats:viewStats, score:viewScoreTab, team:viewCaptain, manage:viewManage};
+  v.innerHTML=(views[ui.tab]||viewWatch)();
+
+  if(opts.resetScroll) $('#main').scrollTop=0;
+  else SCROLLERS.forEach(sel=>{ const el=$(sel), s=keep[sel]; if(el&&s){ el.scrollTop=s.t; el.scrollLeft=s.l; } });
+}
+function goTab(id){ ui.tab=id; ui.scorecard=false; render({resetScroll:true}); }
+$('#tabs').addEventListener('keydown',e=>{
+  if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key)) return;
+  e.preventDefault();
+  const bs=[...document.querySelectorAll('#tabs button')];
+  const i=bs.indexOf(document.activeElement); if(i<0) return;
+  let j=e.key==='ArrowLeft'?i-1:e.key==='ArrowRight'?i+1:e.key==='Home'?0:bs.length-1;
+  j=(j+bs.length)%bs.length; bs[j].click(); setTimeout(()=>{ const b=document.querySelectorAll('#tabs button')[j]; if(b) b.focus(); },0);
+});
+$('#roleBtn').addEventListener('click',()=>openPicker());
+
+/* ============================================================
+   WATCH: live now, today, coming up, results
+============================================================ */
+function liveCard(g){
+  const book=primaryBook(g), s=liveNow(g,book), sc=gameScore(g,book);
+  const batting=s.side;
+  const row=side=>`<div class="live-row"><span class="nm" style="display:flex;align-items:center">${tlabel(g[side])}${batting===side?' <span style="font-size:14px;margin-left:6px" aria-label="batting">⚾</span>':''}</span><span class="sc">${sc[side]}</span></div>`;
+  return `<button class="live" onclick="openBoxScore('${g.id}')">
+    <div class="live-top"><span class="pulse" aria-hidden="true"></span>Live · ${s.half==='top'?'Top':'Bottom'} ${ORD_INN(s.inning)} ${outsDots(s.outs)}</div>
+    ${row('away')}${row('home')}
+    <div class="live-foot">${miniDiamond(s.runners)}<div>${s.batter?`At bat: <b>${esc(pname(s.batter))}</b>`:''}
+      ${g.type==='playoff'?'<div><span class="tagpill">Playoff</span></div>':''}</div></div>
+  </button>`;
+}
+function gameRow(g){
+  const fin=g.final, sc=(fin||started(g))?gameScore(g,null):null;
+  const cls=side=>!fin||!sc?'':(sc[side]>sc[side==='away'?'home':'away']?'won':'lost');
+  const when = fin?'<span class="tagpill final">Final</span>':isLive(g)?'<b>Live</b>':`<b>${esc(fmtTime(g.time)||'TBA')}</b>`;
+  return `<button class="grow-row" onclick="openBoxScore('${g.id}')">
+    <div class="when">${when}${g.type==='playoff'?'<div style="margin-top:4px"><span class="tagpill">Playoff</span></div>':''}</div>
+    <div class="teams"><div class="${cls('away')}">${tlabel(g.away)}</div><div class="${cls('home')}">${tlabel(g.home)}</div></div>
+    ${sc?`<div class="scores"><div class="${cls('away')}">${sc.away}</div><div class="${cls('home')}">${sc.home}</div></div>`:''}
+  </button>`;
+}
+function groupByDay(list){ const m=new Map(); list.forEach(g=>{ const k=g.date||''; if(!m.has(k)) m.set(k,[]); m.get(k).push(g); }); return m; }
+function viewWatch(){
+  const today=todayStr();
+  const all=DB.games.slice().sort((a,b)=>gameSortKey(a).localeCompare(gameSortKey(b)));
+  const live=all.filter(isLive);
+  const todays=all.filter(g=>g.date===today && !isLive(g));
+  const upcoming=all.filter(g=>!g.final && !isLive(g) && (g.date||'')>today);
+  const results=all.filter(g=>g.final && g.date!==today).reverse();
+  let h='';
+  if(live.length){ h+=`<div class="section-eyebrow">Live now</div>`+live.map(liveCard).join(''); }
+  if(todays.length){ h+=`<div class="day-h">Today</div><div class="card">`+todays.map(gameRow).join('')+`</div>`; }
+  if(upcoming.length){
+    h+=`<div class="section-eyebrow" style="margin-top:20px">Coming up</div>`;
+    [...groupByDay(upcoming.slice(0,ui.moreUp?999:12))].forEach(([d,gs])=>{ h+=`<div class="day-h">${esc(fmtDay(d))}</div><div class="card">`+gs.map(gameRow).join('')+`</div>`; });
+    if(upcoming.length>12 && !ui.moreUp) h+=`<button class="btn block ghost" onclick="ui.moreUp=true;render()">More games</button>`;
+  }
+  if(results.length){
+    h+=`<div class="section-eyebrow" style="margin-top:20px">Results</div>`;
+    [...groupByDay(results.slice(0,ui.moreRes?999:10))].forEach(([d,gs])=>{ h+=`<div class="day-h">${esc(fmtDay(d))}</div><div class="card">`+gs.map(gameRow).join('')+`</div>`; });
+    if(results.length>10 && !ui.moreRes) h+=`<button class="btn block ghost" onclick="ui.moreRes=true;render()">Older games</button>`;
+  }
+  if(!h) h=`<div class="empty"><div class="big" aria-hidden="true">⚾</div>No games on the schedule yet.</div>`;
+  return h;
+}
+
+/* ============================================================
+   STANDINGS + PLAYOFFS (lose twice and you're out)
+============================================================ */
+function viewStandings(){
+  const ys=years(); if(!ys.includes(curSeason())) ys.unshift(curSeason());
+  if(ui.statScope==='career') ui.statScope=curSeason();
+  let h='';
+  if(ys.length>1) h+=`<div class="scope-row"><label class="sr-only" for="stY">Season</label><select class="sel" id="stY" onchange="ui.statScope=+this.value;render()">`
+    +ys.map(y=>`<option value="${y}" ${ui.statScope==y?'selected':''}>${y}</option>`).join('')+`</select></div>`;
+  const po=DB.games.filter(g=>g.type==='playoff' && g.year==ui.statScope);
+  if(po.length){
+    const loss={}, inPO=new Set();
+    po.forEach(g=>{ inPO.add(g.away); inPO.add(g.home);
+      if(g.final){ const s=gameScore(g,null); if(s.away!==s.home){ const l=s.away<s.home?g.away:g.home; loss[l]=(loss[l]||0)+1; } } });
+    const ids=[...inPO];
+    const alive=ids.filter(id=>(loss[id]||0)<2).sort((a,b)=>(loss[a]||0)-(loss[b]||0));
+    const out=ids.filter(id=>(loss[id]||0)>=2);
+    h+=`<div class="section-eyebrow">Playoffs</div><div class="card">`;
+    if(alive.length===1 && out.length) h+=`<div class="prow" style="font-size:20px">🏆 ${tlabel(alive[0])} <span class="grow"></span><b>Champions</b></div>`;
+    else alive.forEach(id=>{ const n=loss[id]||0; h+=`<div class="prow"><span class="nm" style="display:flex;align-items:center">${tlabel(id)}</span><span class="st">${n?'1 loss':'No losses'}</span></div>`; });
+    out.forEach(id=>{ h+=`<div class="prow" style="opacity:.55"><span class="nm" style="display:flex;align-items:center">${tlabel(id)}</span><span class="st">Out</span></div>`; });
+    h+=`</div>`;
+  }
+  h+=`<div class="section-eyebrow" style="margin-top:16px">Regular season</div>`+standingsTable();
+  return h;
+}
+
+/* ============================================================
+   CAPTAIN: my team, my next game, my batting order
+============================================================ */
+function myGames(tid){ return DB.games.filter(g=>g.away===tid||g.home===tid).sort((a,b)=>gameSortKey(a).localeCompare(gameSortKey(b))); }
+function viewCaptain(){
+  const t=team(ls.get(CAPK));
+  if(!t) { setTimeout(()=>openPicker('captain'),0); return ''; }
+  const games=myGames(t.id).filter(g=>!g.final);
+  let h=`<div class="teamcard-h" style="border:none;padding:4px 0 12px;font-size:26px">${dot(t)}${esc(t.name)}
+    <span class="grow"></span><button class="linkbtn" onclick="ls.set('${CAPK}',null);openPicker('captain')">change</button></div>`;
+  if(!games.length) h+=`<div class="empty"><div class="big" aria-hidden="true">📅</div>No games coming up.</div>`;
+  games.forEach((g,i)=>{
+    const side=g.away===t.id?'away':'home', opp=g[side==='away'?'home':'away'];
+    const set=(g.lineups[side]||[]).length>0;
+    h+=`<div class="card${i===0?' feat':''}"><div class="card-pad">
+      <div class="tag">${i===0?'Next game · ':''}${esc(fmtDay(g.date))}${g.time?' · '+esc(fmtTime(g.time)):''}${g.type==='playoff'?' · Playoff':''}</div>
+      <div style="font-size:21px;font-weight:600;margin:4px 0 12px;display:flex;align-items:center">vs&nbsp;${tlabel(opp)}</div>
+      <button class="btn block ${set?'ghost':'seam'} bigbtn" onclick="openLineup('${g.id}','${side}')">${set?'✓ Batting order set — change':'Set batting order'}</button>
+    </div></div>`;
+  });
+  h+=`<div class="section-eyebrow" style="margin-top:18px">Roster</div><div class="card">`
+    +t.roster.map(pid=>{ const l=aggregate(pid,curSeason(),'all');
+      return `<button class="prow" onclick="openPlayerCard('${esc(pid)}')"><span class="nm">${esc(pname(pid))}</span><span class="st">${l.pa?fmt3(avg(l))+' · '+l.hr+' HR':''}</span></button>`; }).join('')
+    +`</div>`;
+  return h;
+}
+
+/* --- batting order editor (captains, scorekeepers, league) --- */
+let LU=null;
+function lastLineup(tid,exceptGid){
+  const gs=myGames(tid).filter(g=>g.id!==exceptGid).reverse();
+  for(const g of gs){ const s=g.away===tid?'away':'home'; if((g.lineups[s]||[]).length) return g.lineups[s].slice(); }
+  return null;
+}
+function openLineup(gid,side){
+  const g=game(gid); if(!g) return;
+  const t=team(g[side]);
+  let list=(g.lineups[side]||[]).slice();
+  if(!list.length) list=(lastLineup(g[side],gid)||(t?t.roster:[])).filter(pid=>player(pid)&&(!t||t.roster.includes(pid)));
+  LU={gid,side,list,showSubs:false};
+  renderLineup();
+}
+function renderLineup(){
+  const g=game(LU.gid), t=team(g[LU.side]);
+  const bench=(t?t.roster:[]).filter(p=>!LU.list.includes(p));
+  let h=`<div class="sh-sub">vs ${esc((team(g[LU.side==='away'?'home':'away'])||{}).name||'')} · ${esc(fmtDay(g.date))}${g.time?' '+esc(fmtTime(g.time)):''}</div>`;
+  h+=`<div class="card">`+(LU.list.length?LU.list.map((pid,i)=>`<div class="lu-row"><span class="n">${i+1}</span><span class="nm">${esc(pname(pid))}</span>
+      <button onclick="luMove(${i},-1)" aria-label="Move ${esc(pname(pid))} up">▲</button>
+      <button onclick="luMove(${i},1)" aria-label="Move ${esc(pname(pid))} down">▼</button>
+      <button class="x" onclick="luDrop(${i})" aria-label="${esc(pname(pid))} not batting">✕</button></div>`).join('')
+      :`<div class="empty" style="padding:20px">Tap names below to add them.</div>`)+`</div>`;
+  if(bench.length) h+=`<div class="group-label">Not batting</div><div>`+bench.map(pid=>`<button class="pchip" onclick="luAdd('${esc(pid)}')">＋ ${esc(pname(pid))}</button>`).join('')+`</div>`;
+  if(LU.showSubs){
+    const subs=DB.players.filter(p=>p.active!==false && !LU.list.includes(p.id) && !(t&&t.roster.includes(p.id))).sort(byName);
+    h+=`<div class="group-label">Fill-ins</div><div>`+subs.map(p=>`<button class="pchip" onclick="luAdd('${esc(p.id)}')">＋ ${esc(p.name)}</button>`).join('')+`</div>`;
+  }else h+=`<button class="linkbtn" style="margin-top:6px" onclick="LU.showSubs=true;renderLineup()">＋ Someone else is filling in</button>`;
+  h+=`<div class="sheet-actions"><button class="btn seam block bigbtn" onclick="saveLineup()">Save</button></div>`;
+  openSheet((t?t.name:'')+' batting order',h);
+}
+function luMove(i,d){ const L=LU.list, j=i+d; if(j<0||j>=L.length) return; [L[i],L[j]]=[L[j],L[i]]; renderLineup(); }
+function luDrop(i){ LU.list.splice(i,1); renderLineup(); }
+function luAdd(pid){ if(!LU.list.includes(pid)) LU.list.push(pid); renderLineup(); }
+function saveLineup(){
+  const g=game(LU.gid); if(!g) return;
+  g.lineups[LU.side]=LU.list.slice(); saveGame(g.id); closeSheet(); render(); toast('Batting order saved');
+}
+
+/* ============================================================
+   SCOREKEEPER
+============================================================ */
+function viewScoreTab(){
+  const g=game(activeGameId());
+  if(!g || g.archived) return viewPickGame();
+  if(ui.scorecard) return viewScore();
+  return viewLiveScorer(g);
+}
+function viewPickGame(){
+  const today=todayStr();
+  const open=DB.games.filter(g=>!g.final).sort((a,b)=>gameSortKey(a).localeCompare(gameSortKey(b)));
+  const now=open.filter(g=>isLive(g)||g.date===today||(!g.date));
+  const later=open.filter(g=>!now.includes(g));
+  const btn=g=>`<button class="bigchoice" style="background:var(--chalk);border:1px solid var(--grid-soft);box-shadow:none;font-size:19px;max-width:none" onclick="pickScoreGame('${g.id}')">
+      <div style="flex:1"><div style="display:flex;align-items:center">${tlabel(g.away)}</div><div style="display:flex;align-items:center">${tlabel(g.home)}</div></div>
+      <div style="font-size:15px;color:var(--ink-soft);text-align:right">${isLive(g)?'<b style="color:var(--seam)">Live</b>':esc(fmtTime(g.time))}${g.date!==today?'<br>'+esc(fmtDay(g.date)):''}</div></button>`;
+  let h=`<div class="section-eyebrow">Which game?</div>`;
+  if(now.length) h+=now.map(btn).join('');
+  else h+=`<div class="empty" style="padding:24px">No games today.</div>`;
+  if(later.length){
+    if(ui.moreGames) h+=`<div class="day-h">Later</div>`+later.slice(0,20).map(btn).join('');
+    else h+=`<button class="btn block ghost" onclick="ui.moreGames=true;render()">Other games</button>`;
+  }
+  return h;
+}
+function pickScoreGame(gid){
+  const g=game(gid); if(!g) return;
+  openSheet('Who are you scoring for?',
+    `<button class="bigchoice" style="max-width:none;border:1px solid var(--grid-soft)" onclick="startScoring('${gid}','away')">${tlabel(g.away)}&nbsp;captain</button>
+     <button class="bigchoice" style="max-width:none;border:1px solid var(--grid-soft)" onclick="startScoring('${gid}','home')">${tlabel(g.home)}&nbsp;captain</button>`);
+}
+function startScoring(gid,book){ setActiveGameId(gid); setKeeperRole(book); ui.book=book; ui.scorecard=false; closeSheet(); render({resetScroll:true}); }
+function leaveGame(){ setActiveGameId(null); ui.scorecard=false; render({resetScroll:true}); }
+
+function fieldView(runners){
+  const at={1:'right:0;top:62px',2:'left:50%;transform:translateX(-50%);top:0',3:'left:0;top:62px'};
+  return `<div class="field">${'<svg viewBox="0 0 220 150" aria-hidden="true"><polygon points="110,140 190,75 110,10 30,75" fill="#e9dfc4" stroke="#1f4d3a" stroke-width="2"/>'
+    +[[190,75,1],[110,10,2],[30,75,3]].map(([x,y,b])=>`<rect x="${x-9}" y="${y-9}" width="18" height="18" transform="rotate(45 ${x} ${y})" fill="${runners.some(r=>r.base===b)?'#1f4d3a':'#fff'}" stroke="#1f4d3a" stroke-width="2"/>`).join('')
+    +'<rect x="102" y="132" width="16" height="16" fill="#fff" stroke="#1f4d3a" stroke-width="2"/></svg>'}
+    ${runners.map(r=>`<span class="rn" style="${at[r.base]}">${esc(r.name.split(' ')[0])}</span>`).join('')}
+    <span class="sr-only">${runners.length?runners.map(r=>r.name+' on '+ORD(r.base)).join(', '):'Bases empty'}</span></div>`;
+}
+function viewLiveScorer(g){
+  const book=ui.book, s=liveNow(g,book), sc=gameScore(g,book);
+  const inns=g.innings||INN_MIN;
+  let h=`<div class="row" style="margin-bottom:10px"><button class="btn sm ghost" onclick="leaveGame()">‹ Games</button><span class="grow"></span>
+    <span class="tag">${esc((team(g[book])||{}).name||'')} book</span></div>`;
+  const diffs=bothBooksActive(g)?bookDiffs(g):[];
+  if(diffs.length) h+=`<div class="discrep">⚠ <b>The other scorebook doesn't match yours.</b><button class="btn sm seam block" onclick="openReconcile()">Look at it together</button></div>`;
+  const row=side=>`<div class="live-row${s.side===side&&!g.final?' bat':''}"><span class="nm" style="display:flex;align-items:center">${tlabel(g[side])}</span><span class="sc">${sc[side]}</span></div>`;
+  h+=`<div class="sboard"><div class="inningbar"><span>${g.final?'FINAL':(s.half==='top'?'Top ':'Bottom ')+ORD_INN(s.inning)}</span>${g.final?'':outsDots(s.outs)}</div>${row('away')}${row('home')}</div>`;
+  if(g.final){
+    return h+`<button class="btn block bigbtn" onclick="leaveGame()">Done</button>
+      <div class="tools"><button class="btn ghost sm" onclick="reopenGame()">Reopen game</button><button class="btn ghost sm" onclick="openBoxScore('${g.id}')">Box score</button></div>`;
+  }
+  const lineup=g.lineups[s.side]||[];
+  if(!lineup.length){
+    return h+`<div class="card card-pad" style="text-align:center"><div style="font-size:19px;font-weight:600;margin-bottom:12px">${tlabel(g[s.side])} has no batting order</div>
+      <button class="btn seam block bigbtn" onclick="openLineup('${g.id}','${s.side}')">Set batting order</button></div>`;
+  }
+  const done = (s.inning>inns && sc.away!==sc.home) || (s.inning===inns && s.half==='bot' && sc.home>sc.away);
+  if(done) h+=`<button class="btn seam block bigbtn" style="margin-bottom:12px" onclick="endGame()">Game over — save final score</button>`;
+  h+=`<div class="atbat"><div class="lbl">At bat</div><div class="who">${esc(pname(s.batter))}</div>${s.onDeck?`<div class="deck">On deck: ${esc(pname(s.onDeck))}</div>`:''}</div>`;
+  h+=fieldView(s.runners);
+  const P=(r,lbl,cls)=>`<button class="play ${cls||''}" onclick="playTap('${r}')">${lbl}</button>`;
+  h+=`<div class="plays">
+    ${P('1B','Single','hit')}${P('2B','Double','hit')}${P('3B','Triple','hit')}${P('HR','Home run','hit')}
+    ${P('F','Out','out')}${P('K','Strikeout','out')}
+    ${P('BB','Walk')}${P('ROE','Error')}
+    ${s.runners.length?P('FC',"Fielder's choice")+P('SF','Sac fly','out')+P('DP','Double play','out wide'):''}
+  </div>`;
+  h+=`<div class="tools">
+    <button class="btn ghost sm" onclick="undoLastPlay()">↶ Undo</button>
+    <button class="btn ghost sm" onclick="ui.scorecard=true;render({resetScroll:true})">Scorecard</button>
+    <button class="btn ghost sm" onclick="openLineup('${g.id}','${s.side}')">Order</button>
+    <button class="btn ghost sm" onclick="gameMenu()">⋯</button></div>`;
+  return h;
+}
+
+/* --- one tap records the batter; runners get asked only if there are any --- */
+let PLAY=null;
+function defaultMoves(r,runners){
+  const def=RESULTS[r], m={}, by=b=>runners.find(x=>x.base===b);
+  runners.forEach(x=>m[x.key]=x.base);
+  if(def.hit) runners.forEach(x=>m[x.key]=Math.min(4,x.base+def.bases));
+  else if(r==='BB'||r==='HBP'){ const a=by(1),b=by(2),c=by(3); if(a){ m[a.key]=2; if(b){ m[b.key]=3; if(c) m[c.key]=4; } } }
+  else if(r==='ROE'||r==='SAC') runners.forEach(x=>m[x.key]=Math.min(4,x.base+1));
+  else if(r==='SF'){ const c=by(3); if(c) m[c.key]=4; }
+  else if(r==='FC'||r==='DP'){ const lead=by(1)||runners[runners.length-1]; if(lead) m[lead.key]=0; }
+  return m;
+}
+function playTap(r){
+  const g=game(activeGameId()); if(!g) return;
+  const s=liveNow(g,ui.book);
+  if(!s.batter){ toast('Set the batting order first'); return; }
+  const moves=defaultMoves(r,s.runners);
+  if(!s.runners.length || r==='HR' || r==='3B' || r==='K' || (s.outs===2 && ['F','K','SF','DP'].includes(r)) || ((r==='BB'||r==='HBP') && s.runners.every(x=>x.forced!==false && forcedOnly(s.runners)))){ commitPlay(r,moves); return; }
+  PLAY={r,moves,runners:s.runners};
+  renderRunners();
+}
+function forcedOnly(rs){ const b=rs.map(x=>x.base); return b.length===1?b[0]===1: b.length===2?(b.includes(1)&&b.includes(2)): b.length===3; }
+function renderRunners(){
+  const lb={0:'Out',1:'1st',2:'2nd',3:'3rd',4:'Scored'};
+  let h=`<div class="sh-sub">${esc(RESULTS[PLAY.r].name)} — where did they end up?</div>`;
+  PLAY.runners.forEach(x=>{
+    h+=`<div class="runner-row"><span class="nm">${esc(x.name)}</span><div class="seg5" role="group" aria-label="${esc(x.name)}">`
+      +[0,1,2,3,4].filter(b=>b===0||b>=x.base).map(b=>`<button class="${b===0?'o':''}" aria-pressed="${PLAY.moves[x.key]===b}" onclick="PLAY.moves['${esc(x.key)}']=${b};renderRunners()">${lb[b]}</button>`).join('')
+      +`</div></div>`;
+  });
+  h+=`<div class="sheet-actions"><button class="btn seam block bigbtn" onclick="commitPlay(PLAY.r,PLAY.moves)">Done</button></div>`;
+  openSheet('Runners',h);
+}
+function fixScoredFlags(g,book,side,inn){
+  const entries=paEntries(g,book,side,inn), dirty=[];
+  entries.forEach(e=>{
+    const should=entries.some(x=>(x.pa.scoredBy||[]).includes(e.k)) || e.pa.result==='HR';
+    if(!!e.pa.scored!==should){ e.pa.scored=should; dirty.push(e.k); }
+  });
+  return dirty;
+}
+function commitPlay(r,moves){
+  const g=game(activeGameId()); if(!g) return;
+  const book=ui.book, s=liveNow(g,book), side=s.side, inn=s.inning, pid=s.batter, def=RESULTS[r];
+  const seq=nextSeq(g,book,side,pid,inn), key=paKey(side,pid,inn,seq);
+  const scoredBy=[], outs=[];
+  Object.keys(moves).forEach(k=>{ if(moves[k]===4) scoredBy.push(k); else if(moves[k]===0) outs.push(k); });
+  const pa=Object.assign(blankPA(),{ result:r, bases:def.out?0:def.bases, scored:r==='HR',
+    rbi:(r==='ROE'||r==='DP')?0:scoredBy.length+(r==='HR'?1:0), ord:nextOrd(g,book,side,inn),
+    scoredBy, outsOnBases:outs, moves:Object.assign({},moves) });
+  gpa(g,book)[key]=pa;
+  const dirty=[key].concat(fixScoredFlags(g,book,side,inn));
+  touch(); saveLocal(); dirty.forEach(k=>pushPA(g.id,book,k,gpa(g,book)[k]||null));
+  closeSheet(); render();
+  const after=liveNow(g,book);
+  if(after.side!==side){ const t=team(g[after.side]); toast('3 outs — '+(t?t.name:'')+' up'); announce('Three outs.'); }
+  else announce(def.name+'. Now batting '+pname(after.batter));
+}
+function lastPlayKey(g,book){
+  let best=null, bestRank=-1;
+  Object.keys(gpa(g,book)).forEach(k=>{
+    const q=parseKey(k), pa=gpa(g,book)[k];
+    const rank=(q.inn*2+(q.side==='home'?1:0))*10000+(pa.ord||0);
+    if(rank>bestRank){ bestRank=rank; best=k; }
+  });
+  return best;
+}
+function undoLastPlay(){
+  const g=game(activeGameId()); if(!g) return;
+  const book=ui.book, k=lastPlayKey(g,book);
+  if(!k){ toast('Nothing to undo'); return; }
+  const q=parseKey(k), pa=gpa(g,book)[k];
+  delete gpa(g,book)[k];
+  const dirty=[k].concat(fixScoredFlags(g,book,q.side,q.inn));
+  touch(); saveLocal(); dirty.forEach(x=>pushPA(g.id,book,x,gpa(g,book)[x]||null));
+  render(); toast('Took back: '+pname(q.pid)+' '+((RESULTS[pa.result]||{}).name||'').toLowerCase());
+}
+function endGame(){
+  const g=game(activeGameId()); if(!g) return;
+  const s=gameScore(g,ui.book);
+  if(!confirm(`Final score?\n\n${(team(g.away)||{}).name} ${s.away}\n${(team(g.home)||{}).name} ${s.home}`)) return;
+  g.final=true; saveGame(g.id); maybeArchive(true); render({resetScroll:true}); toast('Final score saved');
+}
+function reopenGame(){ const g=game(activeGameId()); if(!g) return; g.final=false; saveGame(g.id); render(); }
+function gameMenu(){
+  const g=game(activeGameId()); if(!g) return;
+  const pOpts=side=>{ const t=team(g[side]); return `<option value="">—</option>`+(g.lineups[side].length?g.lineups[side]:(t?t.roster:[])).map(pid=>
+    `<option value="${esc(pid)}" ${g.pitchers[side]===pid?'selected':''}>${esc(pname(pid))}</option>`).join(''); };
+  openSheet('Game',`
+    <label class="field"><span>${esc((team(g.away)||{}).name||'')} pitcher</span><select class="sel" onchange="setPitcher('away',this.value)">${pOpts('away')}</select></label>
+    <label class="field"><span>${esc((team(g.home)||{}).name||'')} pitcher</span><select class="sel" onchange="setPitcher('home',this.value)">${pOpts('home')}</select></label>
+    <button class="btn block ghost" onclick="closeSheet();openLineup('${g.id}','away')">${esc((team(g.away)||{}).name||'')} batting order</button><div style="height:8px"></div>
+    <button class="btn block ghost" onclick="closeSheet();openLineup('${g.id}','home')">${esc((team(g.home)||{}).name||'')} batting order</button><div style="height:8px"></div>
+    <button class="btn block ghost" onclick="closeSheet();openBoxScore('${g.id}')">Box score</button><div style="height:8px"></div>
+    <button class="btn block seam" onclick="closeSheet();endGame()">End game</button>`);
+}
+function setPitcher(side,pid){ const g=game(activeGameId()); if(!g) return; g.pitchers[side]=pid||null; saveGame(g.id); }
+function openLineupForScorecard(side){ openLineup(activeGameId(),side); }
+
+/* ============================================================
+   LEAGUE (manager): schedule, draft, players, season
+============================================================ */
+function viewManage(){
+  const m=ui.mtab||'schedule';
+  const seg=[['schedule','Schedule'],['teams','Teams'],['players','Players'],['season','Season']];
+  let h=`<div class="seg" style="margin-bottom:14px" role="group" aria-label="League">`
+    +seg.map(([id,l])=>`<button aria-pressed="${m===id}" onclick="ui.mtab='${id}';render({resetScroll:true})">${l}</button>`).join('')+`</div>`;
+  return h+({schedule:mSchedule,teams:mTeams,players:mPlayers,season:mSeason}[m])();
+}
+/* schedule */
+function mSchedule(){
+  let h=`<button class="btn block seam bigbtn" onclick="openGameEditor()">＋ Add a game</button>`;
+  const gs=DB.games.filter(g=>g.year==curSeason()).sort((a,b)=>gameSortKey(a).localeCompare(gameSortKey(b)));
+  if(!gs.length) return h+`<div class="empty">No ${curSeason()} games yet.</div>`;
+  [...groupByDay(gs)].forEach(([d,list])=>{
+    h+=`<div class="day-h">${esc(fmtDay(d))}</div><div class="card">`+list.map(g=>`<button class="grow-row" onclick="openGameEditor('${g.id}')">
+      <div class="when"><b>${esc(fmtTime(g.time)||'TBA')}</b>${g.type==='playoff'?'<span class="tagpill">Playoff</span>':''}</div>
+      <div class="teams"><div>${tlabel(g.away)}</div><div>${tlabel(g.home)}</div></div>
+      <div class="scores">${g.final?(()=>{const s=gameScore(g,null);return s.away+'<br>'+s.home;})():''}</div></button>`).join('')+`</div>`;
+  });
+  return h;
+}
+let GE=null;
+function openGameEditor(gid){
+  const g=gid?game(gid):null, ts=seasonTeams();
+  if(ts.length<2){ toast('Add teams first'); return; }
+  GE={gid:gid||null, type:g?g.type:'regular'};
+  const opts=sel=>ts.map(t=>`<option value="${esc(t.id)}" ${sel===t.id?'selected':''}>${esc(t.name)}</option>`).join('');
+  openSheet(g?'Edit game':'Add a game',`
+    <div class="row"><label class="field grow"><span>Day</span><input class="inp" type="date" id="geDate" value="${esc(g?g.date:nextSat())}"></label>
+      <label class="field grow"><span>Time</span><input class="inp" type="time" id="geTime" value="${esc(g?g.time:'10:00')}"></label></div>
+    <label class="field"><span>Team</span><select class="sel" id="geAway">${opts(g?g.away:ts[0].id)}</select></label>
+    <label class="field"><span>vs</span><select class="sel" id="geHome">${opts(g?g.home:ts[1].id)}</select></label>
+    <div class="seg" role="group" aria-label="Game type" id="geType">
+      <button aria-pressed="${GE.type!=='playoff'}" onclick="GE.type='regular';this.setAttribute('aria-pressed','true');this.nextElementSibling.setAttribute('aria-pressed','false')">Regular · 7</button>
+      <button aria-pressed="${GE.type==='playoff'}" onclick="GE.type='playoff';this.setAttribute('aria-pressed','true');this.previousElementSibling.setAttribute('aria-pressed','false')">Playoff · 9</button></div>
+    <div class="sheet-actions">${g?`<button class="btn ghost danger" onclick="deleteGameMgr('${g.id}')">Delete</button>`:''}
+      <button class="btn seam grow" onclick="saveGameEditor()">Save</button></div>`);
+}
+function nextSat(){ const d=new Date(); d.setDate(d.getDate()+((6-d.getDay()+7)%7)); return todayStr(d); }
+function saveGameEditor(){
+  const date=$('#geDate').value, time=$('#geTime').value, away=$('#geAway').value, home=$('#geHome').value;
+  if(away===home){ toast('Pick two different teams'); return; }
+  let g=GE.gid?game(GE.gid):null;
+  if(!g){ g=makeGame(date,curSeason(),away,home,''); }
+  else { g.date=date; if(!started(g)){ g.away=away; g.home=home; } }
+  g.time=time; g.type=GE.type; g.innings=GE.type==='playoff'?9:7;
+  saveGame(g.id); closeSheet(); render(); toast('Saved');
+}
+function makeGame(date,year,away,home,note){
+  const g={ id:uid('g'), date, time:'', year:parseInt(year)||curSeason(), away, home, note:note||'', type:'regular', innings:7,
+    final:false, archived:false, box:null, lineups:{away:[],home:[]}, pitchers:{away:null,home:null}, books:{away:{pa:{}},home:{pa:{}}} };
+  DB.games.push(g); return g;
+}
+function deleteGameMgr(gid){
+  const g=game(gid); if(!g) return;
+  if(!confirm(started(g)?'This game has plays recorded. Delete it anyway?':'Delete this game?')) return;
+  snapshotUndo('delete a game');
+  if(activeGameId()===gid) setActiveGameId(null);
+  DB.games=DB.games.filter(x=>x.id!==gid); touch(); saveLocal(); deleteGameCloud(gid);
+  closeSheet(); render(); toast('Game deleted','Undo',undoLast);
+}
+/* teams / draft */
+function mTeams(){
+  const ts=seasonTeams(), pool=poolPlayers();
+  let h=`<div class="hint" style="margin:0 0 10px">${pool.length} in the player pool</div>`;
+  if(!ts.length) h+=`<div class="empty">No teams for ${curSeason()}.</div>`;
+  ts.forEach(t=>{
+    h+=`<div class="card"><div class="teamcard-h">${dot(t)}${esc(t.name)} <span class="cnt">${t.roster.length}</span><span class="grow"></span>
+      <button class="linkbtn" onclick="renameTeam('${esc(t.id)}')">rename</button></div>`
+      +t.roster.map(pid=>`<div class="prow"><span class="nm">${esc(pname(pid))}</span>
+        <button class="linkbtn" onclick="toPool('${esc(t.id)}','${esc(pid)}')" aria-label="Put ${esc(pname(pid))} back in the pool">✕</button></div>`).join('')
+      +`<div class="card-pad"><button class="btn block" onclick="openDraft('${esc(t.id)}')">＋ Add players</button></div></div>`;
+  });
+  h+=`<button class="btn block ghost" onclick="addTeamMgr()">＋ New team</button>`;
+  if(!ts.length && !DB.teams.length) h+=`<div style="height:8px"></div><button class="btn block ghost" onclick="loadSeedNow()">Load last year's teams</button>`;
+  return h;
+}
+function openDraft(tid){
+  const t=team(tid), pool=poolPlayers();
+  let h=pool.length?`<div>`+pool.map(p=>`<button class="pchip" onclick="draftPick('${esc(tid)}','${esc(p.id)}')">＋ ${esc(p.name)}</button>`).join('')+`</div>`
+    :`<div class="empty" style="padding:20px">Pool is empty.</div>`;
+  h+=`<div class="sheet-actions"><button class="btn seam block" onclick="closeSheet()">Done</button></div>`;
+  openSheet('Add to '+(t?t.name:''),h);
+}
+function draftPick(tid,pid){ const t=team(tid); if(!t||teamOf(pid,curSeason())) return; t.roster.push(pid); save(); render(); openDraft(tid); }
+function toPool(tid,pid){ const t=team(tid); if(!t) return; t.roster=t.roster.filter(x=>x!==pid); save(); render(); toast(pname(pid)+' is back in the pool'); }
+function renameTeam(tid){ const t=team(tid); const n=prompt('Team name',t.name); if(n&&n.trim()){ t.name=n.trim(); save(); render(); } }
+function addTeamMgr(){ const n=prompt('Team name (a color works great)'); if(n&&n.trim()){ DB.teams.push({id:uid('t'),name:n.trim(),season:curSeason(),roster:[]}); save(); render(); } }
+/* players */
+function mPlayers(){
+  const q=(ui.pq||'').toLowerCase();
+  const list=DB.players.filter(p=>!q||p.name.toLowerCase().includes(q)).sort(byName);
+  let h=`<button class="btn block seam" onclick="editPlayerMgr()">＋ New player</button><div style="height:10px"></div>
+    <input class="inp search" type="search" placeholder="Find a name" value="${esc(ui.pq||'')}" oninput="ui.pq=this.value;clearTimeout(window._pqT);window._pqT=setTimeout(()=>{render();const s=document.querySelector('.search');if(s){s.focus();s.setSelectionRange(s.value.length,s.value.length);}},250)" aria-label="Find a player">`;
+  h+=`<div class="card">`+list.map(p=>{
+    const t=teamOf(p.id,curSeason());
+    const st=p.active===false?'Sitting out':t?dot(t)+esc(t.name):'Pool';
+    return `<button class="prow" onclick="editPlayerMgr('${esc(p.id)}')" style="${p.active===false?'opacity:.6':''}"><span class="nm">${esc(p.name)}</span><span class="st">${st}</span></button>`;
+  }).join('')+`</div>`;
+  return h;
+}
+function editPlayerMgr(pid){
+  const p=pid?player(pid):null;
+  const stats=p&&hasStats(p.id);
+  openSheet(p?'Edit player':'New player',`
+    <label class="field"><span>Name</span><input class="inp" id="epN" value="${esc(p?p.name:'')}" autocomplete="off"></label>
+    <div class="seg" role="group" aria-label="This year" id="epA">
+      <button aria-pressed="${!p||p.active!==false}" onclick="this.setAttribute('aria-pressed','true');this.nextElementSibling.setAttribute('aria-pressed','false')">Playing this year</button>
+      <button aria-pressed="${!!p&&p.active===false}" onclick="this.setAttribute('aria-pressed','true');this.previousElementSibling.setAttribute('aria-pressed','false')">Sitting out</button></div>
+    <div class="sheet-actions">${p&&!stats?`<button class="btn ghost danger" onclick="deletePlayerMgr('${esc(p.id)}')">Delete</button>`:''}
+      <button class="btn seam grow" onclick="savePlayerMgr(${p?`'${esc(p.id)}'`:'null'})">Save</button></div>`);
+  setTimeout(()=>{ const e=$('#epN'); if(e&&!p) e.focus(); },60);
+}
+function savePlayerMgr(pid){
+  const name=$('#epN').value.trim(); if(!name){ toast('Enter a name'); return; }
+  const active=$('#epA').firstElementChild.getAttribute('aria-pressed')==='true';
+  let p=pid?player(pid):null;
+  if(!p){ p={id:uid('p'),name,active}; DB.players.push(p); }
+  p.name=name; p.active=active;
+  if(!active){ const t=teamOf(p.id,curSeason()); if(t) t.roster=t.roster.filter(x=>x!==p.id); }
+  save(); closeSheet(); render();
+}
+function deletePlayerMgr(pid){
+  if(!confirm('Delete '+pname(pid)+'?')) return;
+  snapshotUndo('delete a player');
+  DB.teams.forEach(t=>{ t.roster=t.roster.filter(x=>x!==pid); });
+  DB.players=DB.players.filter(p=>p.id!==pid);
+  save(); closeSheet(); render(); toast('Deleted','Undo',undoLast);
+}
+/* season & settings */
+function mSeason(){
+  const y=curSeason(), cfg=cloudConfigured();
+  return `<div class="card card-pad" style="display:flex;align-items:center;gap:12px">
+      <div><div class="tag">Season</div><div class="mono" style="font-size:30px;font-weight:700;color:var(--field)">${y}</div></div><span class="grow"></span>
+      <button class="btn" onclick="startNewSeason()">Start ${y+1} →</button></div>
+    <div class="hint" style="margin-bottom:14px">Everyone goes back in the pool. Stats stay.</div>
+    <label class="field"><span>League name</span><input class="inp" id="stLeague" value="${esc(DB.meta.league||'')}"></label>
+    <label class="field"><span>Title</span><input class="inp" id="stName" value="${esc(DB.meta.name||'')}"></label>
+    <label class="field"><span>League PIN (optional)</span><input class="inp mono" id="stPin" inputmode="numeric" value="${esc(DB.meta.pin||'')}"></label>
+    <button class="btn block" onclick="saveMeta()">Save</button>
+    <div class="group-label">Sync</div>
+    <div class="row"><span class="pill">Status: <b id="cloudStatus" style="margin-left:4px">${esc(cloud.status==='off'?(cfg?'Starting…':'Device only'):cloud.status)}</b></span>
+      ${cfg?`<button class="btn ghost sm" onclick="reconnectCloud()">Reconnect</button><button class="btn ghost sm" onclick="showRulesHelp()">Rules</button>`:''}</div>
+    <div class="group-label">Backup</div>
+    <div class="row"><button class="btn ghost grow sm" onclick="exportBackup()">⤓ Export</button><button class="btn ghost grow sm" onclick="importBackup()">⤒ Import</button></div>
+    <div class="group-label">Old games</div>
+    <button class="btn block ghost sm" onclick="archiveNow()" ${archiveCandidates().length?'':'disabled'}>Archive ${archiveCandidates().length} old game${archiveCandidates().length===1?'':'s'}</button>
+    <div style="height:18px"></div>
+    <button class="btn block ghost sm danger" onclick="clearAllData()">Clear this phone</button>`;
+}
+function saveMeta(){
+  DB.meta.league=$('#stLeague').value.trim()||DB.meta.league;
+  DB.meta.name=$('#stName').value.trim()||DB.meta.name;
+  DB.meta.pin=$('#stPin').value.trim();
+  if(DB.meta.pin) ls.set(MGRK,DB.meta.pin);
+  save(); render(); toast('Saved');
+}
+function startNewSeason(){
+  const y=curSeason();
+  if(!confirm(`Start the ${y+1} season?\n\nSame team names, empty rosters. Everyone goes back in the pool.`)) return;
+  snapshotUndo('start '+(y+1));
+  seasonTeams(y).forEach(t=>DB.teams.push({id:uid('t'),name:t.name,season:y+1,roster:[]}));
+  DB.meta.season=y+1; ui.statScope='career'; ls.set(CAPK,null);
+  save(); ui.mtab='teams'; render({resetScroll:true}); toast(y+1+' season started','Undo',undoLast);
+}
+function openSettings(){ ui.tab='manage'; ui.mtab='season'; render(); }
+
 /* ---------- boot ---------- */
 (async function boot(){
   DB = await loadLocalAsync();
   touch();
   ui.book = keeperRole() || 'home';
-  const act=activeGameId();
-  if(act && !game(act)) setActiveGameId(null);
-  ui.gameId=activeGameId();
+  ui.statScope = 'career';
+  if(activeGameId() && !game(activeGameId())) setActiveGameId(null);
+  if(!cloudConfigured() && dataWeight(DB)===0) seedDB();
   render({resetScroll:true});
   maybeArchive(true);
   if(cloudConfigured()) initCloud(); else cloudStatus('Device only','warn');
