@@ -441,6 +441,34 @@
   .teamcard-h{display:flex;align-items:center;gap:8px;padding:12px 14px;font-size:19px;font-weight:600;border-bottom:1px solid var(--grid-soft);}
   .teamcard-h .cnt{font-size:13px;color:var(--ink-soft);font-weight:500;}
   .search{margin-bottom:10px;}
+
+/* ---- scorer: one screen, no header ---- */
+body.focus .appbar, body.focus .tabs{display:none;}
+body.focus #main{overflow:hidden;}
+body.focus #view{height:100%;display:flex;flex-direction:column;box-sizing:border-box;
+  padding:calc(6px + env(safe-area-inset-top,0px)) 10px calc(8px + env(safe-area-inset-bottom,0px));overflow-y:auto;}
+.sc-top{display:flex;align-items:center;gap:8px;flex:0 0 auto;}
+.sc-top>.btn{min-width:44px;font-size:22px;padding:4px 10px;}
+.sc-score{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0;}
+.sc-score .t{display:flex;align-items:center;gap:6px;font-size:clamp(16px,2.6dvh,22px);font-weight:600;padding:2px 8px;border-radius:8px;}
+.sc-score .t.bat{background:#dcebe1;}
+.sc-score .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.sc-score b{font-family:"Roboto Mono",monospace;font-size:1.25em;color:var(--field);}
+.sc-inn{display:flex;flex-direction:column;align-items:center;gap:3px;background:var(--field);color:var(--chalk);border-radius:10px;padding:6px 10px;font-weight:700;font-size:15px;white-space:nowrap;}
+.discrep-bar{flex:0 0 auto;margin-top:6px;background:#fff3e0;border:2px solid #e08a1e;color:#6b3b00;border-radius:10px;padding:8px;font-weight:700;font-size:15px;}
+body.focus .atbat{margin:clamp(4px,1dvh,10px) 0 0;flex:0 0 auto;}
+body.focus .atbat .who{font-size:clamp(22px,4.2dvh,34px);}
+body.focus .atbat .lbl{font-size:12px;vertical-align:middle;margin-right:4px;}
+body.focus .atbat .deck{font-size:clamp(13px,1.8dvh,15px);}
+body.focus .field{flex:1 1 0;min-height:56px;max-height:230px;width:auto;height:auto;aspect-ratio:220/150;margin:4px auto;align-self:center;}
+body.focus .field .rn{font-size:clamp(11px,1.6dvh,13px);}
+.sc-fill{flex:1 1 auto;}
+body.focus .plays{grid-template-columns:repeat(3,1fr);gap:clamp(5px,1dvh,9px);flex:0 0 auto;}
+body.focus .play{padding:0 4px;height:clamp(42px,8.6dvh,84px);font-size:clamp(14px,2.4dvh,21px);line-height:1.1;border-radius:12px;}
+body.focus .plays .span2{grid-column:span 2;}
+body.focus .tools{margin-top:clamp(5px,1dvh,10px);flex:0 0 auto;flex-wrap:nowrap;}
+body.focus .tools .btn{padding:8px 4px;min-height:clamp(40px,5.5dvh,52px);white-space:nowrap;font-size:13px;}
+.lu-row select.pos{font:inherit;font-size:14px;padding:4px 2px;border:1px solid var(--grid-soft);border-radius:8px;background:#fff;width:58px;}
 </style>
 </head>
 <body>
@@ -2408,12 +2436,25 @@ function render(opts){
 
   const v=$('#view');
   const views={games:viewWatch, standings:viewStandings, stats:viewStats, score:viewScoreTab, team:viewCaptain, manage:viewManage};
+  const focus = ui.tab==='score' && !ui.scorecard && (()=>{ const g=game(activeGameId()); return g && !g.archived; })();
+  document.body.classList.toggle('focus', !!focus);
   v.innerHTML=(views[ui.tab]||viewWatch)();
 
   if(opts.resetScroll) $('#main').scrollTop=0;
   else SCROLLERS.forEach(sel=>{ const el=$(sel), s=keep[sel]; if(el&&s){ el.scrollTop=s.t; el.scrollLeft=s.l; } });
 }
-function goTab(id){ ui.tab=id; ui.scorecard=false; render({resetScroll:true}); }
+function goTab(id){ if(id!==ui.tab) navPush(); ui.tab=id; ui.scorecard=false; render({resetScroll:true}); }
+/* The phone's back button steps back inside the app instead of leaving the site. */
+function navPush(){ try{ history.pushState({sb:1},''); }catch(e){} }
+function appBack(){
+  if($('#scrim').classList.contains('open')){ closeSheet(); return; }
+  if(!$('#picker').hidden){ if(role()) closePicker(); else openPicker(); return; }
+  if(ui.scorecard){ ui.scorecard=false; render({resetScroll:true}); return; }
+  if(ui.tab==='score' && activeGameId()){ leaveGame(); return; }
+  const r=role(); if(r && ui.tab!==TABS[r][0][0]){ ui.tab=TABS[r][0][0]; render({resetScroll:true}); }
+}
+try{ history.replaceState({sb:0},''); history.pushState({sb:1},''); }catch(e){}
+window.addEventListener('popstate',()=>{ appBack(); try{ history.pushState({sb:1},''); }catch(e){} });
 $('#tabs').addEventListener('keydown',e=>{
   if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key)) return;
   e.preventDefault();
@@ -2534,37 +2575,68 @@ function lastLineup(tid,exceptGid){
   for(const g of gs){ const s=g.away===tid?'away':'home'; if((g.lineups[s]||[]).length) return g.lineups[s].slice(); }
   return null;
 }
+const POS=['P','C','1B','2B','3B','SS','LF','LC','CF','RC','RF','EH'];
 function openLineup(gid,side){
   const g=game(gid); if(!g) return;
   const t=team(g[side]);
-  let list=(g.lineups[side]||[]).slice();
-  if(!list.length) list=(lastLineup(g[side],gid)||(t?t.roster:[])).filter(pid=>player(pid)&&(!t||t.roster.includes(pid)));
-  LU={gid,side,list,showSubs:false};
+  let list=(g.lineups[side]||[]).slice(), pos=Object.assign({},(g.positions||{})[side]||{});
+  if(!list.length){
+    const prev=pastLineups(g[side],gid)[0];
+    if(prev){ list=prev.list.slice(); pos=Object.assign({},prev.pos); }
+    else list=(t?t.roster:[]).slice();
+    list=list.filter(pid=>player(pid));
+  }
+  LU={gid,side,list,pos,showSubs:false,showPast:false};
   renderLineup();
+}
+function pastLineups(tid,exceptGid){
+  return myGames(tid).filter(g=>g.id!==exceptGid && g.year===curSeason()).reverse().map(g=>{
+    const sd=g.away===tid?'away':'home';
+    return {g, list:(g.lineups[sd]||[]).filter(pid=>player(pid)), pos:(g.positions||{})[sd]||{}, opp:team(g[sd==='away'?'home':'away'])};
+  }).filter(x=>x.list.length);
 }
 function renderLineup(){
   const g=game(LU.gid), t=team(g[LU.side]);
   const bench=(t?t.roster:[]).filter(p=>!LU.list.includes(p));
+  const past=pastLineups(g[LU.side],LU.gid);
   let h=`<div class="sh-sub">vs ${esc((team(g[LU.side==='away'?'home':'away'])||{}).name||'')} · ${esc(fmtDay(g.date))}${g.time?' '+esc(fmtTime(g.time)):''}</div>`;
-  h+=`<div class="card">`+(LU.list.length?LU.list.map((pid,i)=>`<div class="lu-row"><span class="n">${i+1}</span><span class="nm">${esc(pname(pid))}</span>
+  if(past.length){
+    if(LU.showPast) h+=`<div class="group-label">Use the order from</div><div>`+past.map((x,i)=>`<button class="pchip" onclick="luUsePast(${i})">vs ${esc(x.opp?x.opp.name:'?')} · ${esc(fmtDay(x.g.date))}</button>`).join('')+`</div>`;
+    else h+=`<button class="linkbtn" style="margin-bottom:8px" onclick="LU.showPast=true;renderLineup()">↺ Use an earlier game's order</button>`;
+  }
+  h+=`<div class="card">`+(LU.list.length?LU.list.map((pid,i)=>`<div class="lu-row"><span class="n">${i+1}</span><span class="nm">${esc(pname(pid))}${(player(pid)||{}).sub?' <span class="tagpill">Sub</span>':''}</span>
+      <select class="pos" aria-label="${esc(pname(pid))} position" onchange="LU.pos['${esc(pid)}']=this.value">
+        <option value="">Pos</option>${POS.map(x=>`<option${LU.pos[pid]===x?' selected':''}>${x}</option>`).join('')}</select>
       <button onclick="luMove(${i},-1)" aria-label="Move ${esc(pname(pid))} up">▲</button>
       <button onclick="luMove(${i},1)" aria-label="Move ${esc(pname(pid))} down">▼</button>
       <button class="x" onclick="luDrop(${i})" aria-label="${esc(pname(pid))} not batting">✕</button></div>`).join('')
       :`<div class="empty" style="padding:20px">Tap names below to add them.</div>`)+`</div>`;
   if(bench.length) h+=`<div class="group-label">Not batting</div><div>`+bench.map(pid=>`<button class="pchip" onclick="luAdd('${esc(pid)}')">＋ ${esc(pname(pid))}</button>`).join('')+`</div>`;
   if(LU.showSubs){
-    const subs=DB.players.filter(p=>p.active!==false && !LU.list.includes(p.id) && !(t&&t.roster.includes(p.id))).sort(byName);
-    h+=`<div class="group-label">Fill-ins</div><div>`+subs.map(p=>`<button class="pchip" onclick="luAdd('${esc(p.id)}')">＋ ${esc(p.name)}</button>`).join('')+`</div>`;
-  }else h+=`<button class="linkbtn" style="margin-top:6px" onclick="LU.showSubs=true;renderLineup()">＋ Someone else is filling in</button>`;
+    const subs=DB.players.filter(p=>(p.active!==false||p.sub) && !LU.list.includes(p.id) && !(t&&t.roster.includes(p.id))).sort(byName);
+    h+=`<div class="group-label">Sub</div>
+      <div class="row" style="margin-bottom:8px"><input class="inp grow" id="subName" placeholder="New name" autocomplete="off" onkeydown="if(event.key==='Enter')luNewSub()"><button class="btn" onclick="luNewSub()">Add</button></div>
+      <div>`+subs.map(p=>`<button class="pchip" onclick="luAdd('${esc(p.id)}')">＋ ${esc(p.name)}</button>`).join('')+`</div>`;
+  }else h+=`<button class="linkbtn" style="margin-top:6px" onclick="LU.showSubs=true;renderLineup()">＋ Add a sub</button>`;
   h+=`<div class="sheet-actions"><button class="btn seam block bigbtn" onclick="saveLineup()">Save</button></div>`;
   openSheet((t?t.name:'')+' batting order',h);
 }
 function luMove(i,d){ const L=LU.list, j=i+d; if(j<0||j>=L.length) return; [L[i],L[j]]=[L[j],L[i]]; renderLineup(); }
 function luDrop(i){ LU.list.splice(i,1); renderLineup(); }
 function luAdd(pid){ if(!LU.list.includes(pid)) LU.list.push(pid); renderLineup(); }
+function luUsePast(i){ const x=pastLineups(game(LU.gid)[LU.side],LU.gid)[i]; if(!x) return; LU.list=x.list.slice(); LU.pos=Object.assign({},x.pos); LU.showPast=false; renderLineup(); }
+function luNewSub(){
+  const n=($('#subName').value||'').trim(); if(!n) return;
+  let p=DB.players.find(x=>x.name.toLowerCase()===n.toLowerCase());
+  if(!p){ p={id:uid('p'),name:n,active:false,sub:true}; DB.players.push(p); touch(); pushMeta(); save(); }
+  luAdd(p.id);
+}
 function saveLineup(){
   const g=game(LU.gid); if(!g) return;
-  g.lineups[LU.side]=LU.list.slice(); saveGame(g.id); closeSheet(); render(); toast('Batting order saved');
+  g.lineups[LU.side]=LU.list.slice();
+  const pos={}; LU.list.forEach(pid=>{ if(LU.pos[pid]) pos[pid]=LU.pos[pid]; });
+  g.positions=Object.assign({},g.positions||{}); g.positions[LU.side]=pos;
+  saveGame(g.id); closeSheet(); render(); toast('Batting order saved');
 }
 
 /* ============================================================
@@ -2599,12 +2671,12 @@ function pickScoreGame(gid){
     `<button class="bigchoice" style="max-width:none;border:1px solid var(--grid-soft)" onclick="startScoring('${gid}','away')">${tlabel(g.away)}&nbsp;captain</button>
      <button class="bigchoice" style="max-width:none;border:1px solid var(--grid-soft)" onclick="startScoring('${gid}','home')">${tlabel(g.home)}&nbsp;captain</button>`);
 }
-function startScoring(gid,book){ setActiveGameId(gid); setKeeperRole(book); ui.book=book; ui.scorecard=false; closeSheet(); render({resetScroll:true}); }
+function startScoring(gid,book){ navPush(); setActiveGameId(gid); setKeeperRole(book); ui.book=book; ui.scorecard=false; closeSheet(); render({resetScroll:true}); }
 function leaveGame(){ setActiveGameId(null); ui.scorecard=false; render({resetScroll:true}); }
 
 function fieldView(runners){
-  const at={1:'right:0;top:62px',2:'left:50%;transform:translateX(-50%);top:0',3:'left:0;top:62px'};
-  return `<div class="field">${'<svg viewBox="0 0 220 150" aria-hidden="true"><polygon points="110,140 190,75 110,10 30,75" fill="#e9dfc4" stroke="#1f4d3a" stroke-width="2"/>'
+  const at={1:'right:-4%;top:40%',2:'left:50%;transform:translateX(-50%);top:-6%',3:'left:-4%;top:40%'};
+  return `<div class="field">${'<svg viewBox="0 0 220 150" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><polygon points="110,140 190,75 110,10 30,75" fill="#e9dfc4" stroke="#1f4d3a" stroke-width="2"/>'
     +[[190,75,1],[110,10,2],[30,75,3]].map(([x,y,b])=>`<rect x="${x-9}" y="${y-9}" width="18" height="18" transform="rotate(45 ${x} ${y})" fill="${runners.some(r=>r.base===b)?'#1f4d3a':'#fff'}" stroke="#1f4d3a" stroke-width="2"/>`).join('')
     +'<rect x="102" y="132" width="16" height="16" fill="#fff" stroke="#1f4d3a" stroke-width="2"/></svg>'}
     ${runners.map(r=>`<span class="rn" style="${at[r.base]}">${esc(r.name.split(' ')[0])}</span>`).join('')}
@@ -2613,40 +2685,41 @@ function fieldView(runners){
 function viewLiveScorer(g){
   const book=ui.book, s=liveNow(g,book), sc=gameScore(g,book);
   const inns=g.innings||INN_MIN;
-  let h=`<div class="row" style="margin-bottom:10px"><button class="btn sm ghost" onclick="leaveGame()">‹ Games</button><span class="grow"></span>
-    <span class="tag">${esc((team(g[book])||{}).name||'')} book</span></div>`;
+  const half=g.final?'Final':(s.half==='top'?'Top ':'Bot ')+ORD_INN(s.inning);
+  const side=x=>`<div class="t${s.side===x&&!g.final?' bat':''}">${dot(team(g[x]))}<span class="nm">${esc((team(g[x])||{}).name||'')}</span><b>${sc[x]}</b></div>`;
+  let h=`<div class="sc-top"><button class="btn sm ghost" onclick="leaveGame()" aria-label="Back to games">‹</button>
+    <div class="sc-score">${side('away')}${side('home')}</div>
+    <div class="sc-inn"><span>${half}</span>${g.final?'':outsDots(s.outs)}</div></div>`;
   const diffs=bothBooksActive(g)?bookDiffs(g):[];
-  if(diffs.length) h+=`<div class="discrep">⚠ <b>The other scorebook doesn't match yours.</b><button class="btn sm seam block" onclick="openReconcile()">Look at it together</button></div>`;
-  const row=side=>`<div class="live-row${s.side===side&&!g.final?' bat':''}"><span class="nm" style="display:flex;align-items:center">${tlabel(g[side])}</span><span class="sc">${sc[side]}</span></div>`;
-  h+=`<div class="sboard"><div class="inningbar"><span>${g.final?'FINAL':(s.half==='top'?'Top ':'Bottom ')+ORD_INN(s.inning)}</span>${g.final?'':outsDots(s.outs)}</div>${row('away')}${row('home')}</div>`;
+  if(diffs.length) h+=`<button class="discrep-bar" onclick="openReconcile()">⚠ Other scorebook doesn't match — tap to fix</button>`;
   if(g.final){
-    return h+`<button class="btn block bigbtn" onclick="leaveGame()">Done</button>
+    return h+`<div class="sc-fill"></div><button class="btn block bigbtn" onclick="leaveGame()">Done</button>
       <div class="tools"><button class="btn ghost sm" onclick="reopenGame()">Reopen game</button><button class="btn ghost sm" onclick="openBoxScore('${g.id}')">Box score</button></div>`;
   }
   const lineup=g.lineups[s.side]||[];
   if(!lineup.length){
-    return h+`<div class="card card-pad" style="text-align:center"><div style="font-size:19px;font-weight:600;margin-bottom:12px">${tlabel(g[s.side])} has no batting order</div>
+    return h+`<div class="sc-fill" style="display:flex;flex-direction:column;justify-content:center;text-align:center"><div style="font-size:21px;font-weight:600;margin-bottom:14px">${tlabel(g[s.side])} needs a batting order</div>
       <button class="btn seam block bigbtn" onclick="openLineup('${g.id}','${s.side}')">Set batting order</button></div>`;
   }
   const done = (s.inning>inns && sc.away!==sc.home) || (s.inning===inns && s.half==='bot' && sc.home>sc.away);
-  if(done) h+=`<button class="btn seam block bigbtn" style="margin-bottom:12px" onclick="endGame()">Game over — save final score</button>`;
-  h+=`<div class="atbat"><div class="lbl">At bat</div><div class="who">${esc(pname(s.batter))}</div>${s.onDeck?`<div class="deck">On deck: ${esc(pname(s.onDeck))}</div>`:''}</div>`;
+  if(done) h+=`<button class="btn seam block" style="margin-bottom:6px" onclick="endGame()">Game over — save final score</button>`;
+  h+=`<div class="atbat"><div class="who"><span class="lbl">At bat</span> ${esc(pname(s.batter))}</div>${s.onDeck?`<div class="deck">Next: ${esc(pname(s.onDeck))}</div>`:''}</div>`;
   h+=fieldView(s.runners);
   const P=(r,lbl,cls)=>`<button class="play ${cls||''}" onclick="playTap('${r}')">${lbl}</button>`;
+  const on=s.runners.length;
   h+=`<div class="plays">
-    ${P('1B','Single','hit')}${P('2B','Double','hit')}${P('3B','Triple','hit')}${P('HR','Home run','hit')}
-    ${P('F','Out','out')}${P('K','Strikeout','out')}
-    ${P('BB','Walk')}${P('ROE','Error')}
-    ${s.runners.length?P('FC',"Fielder's choice")+P('SF','Sac fly','out')+P('DP','Double play','out wide'):''}
+    ${P('1B','Single','hit')}${P('2B','Double','hit')}${P('3B','Triple','hit')}
+    ${P('HR','Home run','hit')}${P('BB','Walk')}${P('ROE','Error')}
+    ${P('F','Out','out'+(on?'':' span2'))}${P('K','Strikeout','out')}
+    ${on?P('FC',"Fielder's choice")+P('SF','Sac fly','out')+P('DP','Double play','out span2'):''}
   </div>`;
   h+=`<div class="tools">
     <button class="btn ghost sm" onclick="undoLastPlay()">↶ Undo</button>
-    <button class="btn ghost sm" onclick="ui.scorecard=true;render({resetScroll:true})">Scorecard</button>
+    <button class="btn ghost sm" onclick="navPush();ui.scorecard=true;render({resetScroll:true})">Scorecard</button>
     <button class="btn ghost sm" onclick="openLineup('${g.id}','${s.side}')">Order</button>
-    <button class="btn ghost sm" onclick="gameMenu()">⋯</button></div>`;
+    <button class="btn ghost sm" onclick="gameMenu()" aria-label="More">⋯</button></div>`;
   return h;
 }
-
 /* --- one tap records the batter; runners get asked only if there are any --- */
 let PLAY=null;
 function defaultMoves(r,runners){
