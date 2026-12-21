@@ -484,6 +484,10 @@ body.focus .tools .btn{padding:8px 4px;min-height:clamp(40px,5.5dvh,52px);white-
 .lu-row .n{width:20px;flex:0 0 auto;}
 .lu-row button:not(.nmbtn){flex:0 0 auto;width:clamp(32px,9vw,40px);}
 .lu-row select.pos{flex:0 0 auto;width:clamp(52px,15vw,62px);}
+
+/* Search sheet sits at the top so the keyboard never covers the results */
+.scrim.top{align-items:flex-start;}
+.scrim.top .sheet{border-radius:0 0 22px 22px;max-height:min(92dvh, var(--vvh,92dvh));padding-top:calc(10px + env(safe-area-inset-top,0px));}
 </style>
 </head>
 <body>
@@ -1063,7 +1067,7 @@ function openSheet(title, html){
 }
 function closeSheet(){
   if(!$('#scrim').classList.contains('open')) return;
-  $('#scrim').classList.remove('open');
+  $('#scrim').classList.remove('open','top');
   $('#app').removeAttribute('aria-hidden');
   if(lastFocused && document.contains(lastFocused)){ try{ lastFocused.focus(); }catch(e){} }
   lastFocused=null;
@@ -2341,7 +2345,10 @@ function liveNow(g,book){
   const L=g.lineups[side]||[];
   let lastE=null;
   for(let i=1;i<=H.length/2;i++) paEntries(g,book,side,i).forEach(e=>{ lastE=e; });
-  const li=lastE?L.indexOf(lastE.q.pid):-1;
+  let li=-1;
+  if(lastE){ let pid=lastE.q.pid; const rp=(g.replaced||{})[side]||{}, seen=new Set();
+    while(L.indexOf(pid)<0 && rp[pid] && !seen.has(pid)){ seen.add(pid); pid=rp[pid]; }
+    li=L.indexOf(pid); }
   const batter=L.length?L[(li+1)%L.length]:null;
   const onDeck=L.length>1?L[(li+2)%L.length]:null;
   return { side, inning:inn, half:side==='away'?'top':'bot', outs, batter, onDeck,
@@ -2600,7 +2607,7 @@ function openLineup(gid,side){
     else list=(t?t.roster:[]).slice();
     list=list.filter(pid=>player(pid));
   }
-  LU={gid,side,list,pos,subFor,showPast:false,swap:null,q:''};
+  LU={gid,side,list,pos,subFor,repl:Object.assign({},(g.replaced||{})[side]||{}),showPast:false,swap:null,q:''};
   renderLineup();
 }
 function pastLineups(tid,exceptGid){
@@ -2644,9 +2651,10 @@ function luPick(pid){
     delete LU.subFor[old];
     LU.list[i]=pid;
     if(pid!==orig) LU.subFor[pid]=orig;
+    LU.repl[old]=pid; delete LU.repl[pid];   // so a mid-game sub picks up the same spot in the order
     if(LU.pos[old]){ LU.pos[pid]=LU.pos[old]; delete LU.pos[old]; }
   }
-  LU.swap=null; LU.q=''; renderLineup();
+  LU.swap=null; LU.q=''; LU.dirty=1; renderLineup();
 }
 function luNewSub(){
   const n=(LU.q||'').trim(); if(!n) return;
@@ -2655,7 +2663,9 @@ function luNewSub(){
   luPick(p.id);
 }
 function renderLineup(){
+  $('#scrim').classList.toggle('top', LU.swap!=null);
   if(LU.swap!=null) return renderSwap();
+  if(LU.dirty){ LU.dirty=0; commitLineup(); }
   const g=game(LU.gid), t=team(g[LU.side]);
   const bench=(t?t.roster:[]).filter(p=>!LU.list.includes(p) && !Object.values(LU.subFor).includes(p));
   const past=pastLineups(g[LU.side],LU.gid);
@@ -2667,7 +2677,7 @@ function renderLineup(){
   h+=`<div class="card">`+(LU.list.length?`<div class="lu-hint">Tap a name to sub them out</div>`+LU.list.map((pid,i)=>{
       const was=LU.subFor[pid];
       return `<div class="lu-row"><span class="n">${i+1}</span><button class="nm nmbtn" onclick="LU.swap=${i};renderLineup()" aria-label="Sub out ${esc(pname(pid))}"><span class="who">${esc(pname(pid))}</span>${was?`<s class="was">${esc(pname(was))}</s>`:''}</button>
-      <select class="pos" aria-label="${esc(pname(pid))} position" onchange="LU.pos['${esc(pid)}']=this.value;renderLineup()">
+      <select class="pos" aria-label="${esc(pname(pid))} position" onchange="LU.pos['${esc(pid)}']=this.value;LU.dirty=1;renderLineup()">
         <option value="">Pos</option>${POS.filter(x=>LU.pos[pid]===x||MULTI_POS.includes(x)||!LU.list.some(o=>o!==pid&&LU.pos[o]===x)).map(x=>`<option${LU.pos[pid]===x?' selected':''}>${x}</option>`).join('')}</select>
       <button onclick="luMove(${i},-1)" aria-label="Move ${esc(pname(pid))} up">▲</button>
       <button onclick="luMove(${i},1)" aria-label="Move ${esc(pname(pid))} down">▼</button>
@@ -2675,20 +2685,37 @@ function renderLineup(){
       :`<div class="empty" style="padding:20px">Tap names below to add them.</div>`)+`</div>`;
   if(bench.length) h+=`<div class="group-label">Not batting</div><div>`+bench.map(pid=>`<button class="pchip" onclick="luAdd('${esc(pid)}')">＋ ${esc(pname(pid))}</button>`).join('')+`</div>`;
   h+=`<button class="linkbtn" style="margin-top:6px" onclick="LU.swap='add';renderLineup()">＋ Add a sub</button>`;
-  h+=`<div class="sheet-actions"><button class="btn seam block bigbtn" onclick="saveLineup()">Save</button></div>`;
+  h+=`<div class="sheet-actions"><button class="btn seam block bigbtn" onclick="commitLineup();closeSheet();render()">Done</button></div>`;
   openSheet((t?t.name:'')+' batting order',h);
 }
-function luMove(i,d){ const L=LU.list, j=i+d; if(j<0||j>=L.length) return; [L[i],L[j]]=[L[j],L[i]]; renderLineup(); }
-function luDrop(i){ const pid=LU.list[i]; LU.list.splice(i,1); delete LU.subFor[pid]; renderLineup(); }
-function luAdd(pid){ if(!LU.list.includes(pid)) LU.list.push(pid); renderLineup(); }
-function luUsePast(i){ const x=pastLineups(game(LU.gid)[LU.side],LU.gid)[i]; if(!x) return; LU.list=x.list.slice(); LU.pos=Object.assign({},x.pos); LU.subFor=Object.assign({},x.subFor); LU.showPast=false; renderLineup(); }
-function saveLineup(){
+(function(){ const vv=window.visualViewport; if(!vv) return;
+  const f=()=>document.documentElement.style.setProperty('--vvh',Math.round(vv.height)+'px'); vv.addEventListener('resize',f); f(); })();
+function luMove(i,d){ const L=LU.list, j=i+d; if(j<0||j>=L.length) return; [L[i],L[j]]=[L[j],L[i]]; LU.dirty=1; renderLineup(); }
+function luDrop(i){ const pid=LU.list[i]; LU.list.splice(i,1); delete LU.subFor[pid]; LU.dirty=1; renderLineup(); }
+function luAdd(pid){ if(!LU.list.includes(pid)) LU.list.push(pid); LU.dirty=1; renderLineup(); }
+function luUsePast(i){ const x=pastLineups(game(LU.gid)[LU.side],LU.gid)[i]; if(!x) return; LU.list=x.list.slice(); LU.pos=Object.assign({},x.pos); LU.subFor=Object.assign({},x.subFor); LU.showPast=false; LU.dirty=1; renderLineup(); }
+function commitLineup(){
   const g=game(LU.gid); if(!g) return;
   g.lineups[LU.side]=LU.list.slice();
   const pos={}, sf={}; LU.list.forEach(pid=>{ if(LU.pos[pid]) pos[pid]=LU.pos[pid]; if(LU.subFor[pid]) sf[pid]=LU.subFor[pid]; });
   g.positions=Object.assign({},g.positions||{}); g.positions[LU.side]=pos;
   g.subFor=Object.assign({},g.subFor||{}); g.subFor[LU.side]=sf;
-  saveGame(g.id); closeSheet(); render(); toast('Batting order saved');
+  g.replaced=Object.assign({},g.replaced||{}); g.replaced[LU.side]=Object.assign({},LU.repl);
+  touch(); saveLocal(); pushLineup(g.id); render();
+}
+/* Lineup fields are replaced whole (not merged) so removed positions/subs really go away. */
+function pushLineup(gid){
+  if(!cloudWritable()) return;
+  if(cloud.mode==='legacy'){ pushLegacyBlob(); return; }
+  clearTimeout(cloud.gameTimers['lu'+gid]);
+  cloud.gameTimers['lu'+gid]=setTimeout(async ()=>{
+    const g=game(gid); if(!g) return;
+    try{
+      await cloud.fs.updateDoc(cloud.fs.doc(cloud.db,'scorebooks',cloud.code,'games',gid),
+        {lineups:g.lineups, positions:g.positions||{}, subFor:g.subFor||{}, replaced:g.replaced||{}, writer:cloud.writer, updated:Date.now()});
+      cloudStatus('Saved','ok');
+    }catch(e){ pushGame(gid); }
+  },300);
 }
 
 /* ============================================================
