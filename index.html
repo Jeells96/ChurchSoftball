@@ -488,6 +488,7 @@ body.focus .tools .btn{padding:8px 4px;min-height:clamp(40px,5.5dvh,52px);white-
 /* Search sheet sits at the top so the keyboard never covers the results */
 .scrim.top{align-items:flex-start;}
 .scrim.top .sheet{border-radius:0 0 22px 22px;max-height:min(92dvh, var(--vvh,92dvh));padding-top:calc(10px + env(safe-area-inset-top,0px));}
+.keepers{font-size:12px;color:var(--ink-soft);padding:4px 14px 8px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 </style>
 </head>
 <body>
@@ -2039,7 +2040,7 @@ function openBoxScore(gid){
   const aw=team(g.away), hm=team(g.home);
   const innings=Math.max(gameInnings(g),(((g.box||{}).innings||{}).away||[]).length||0);
   const s=gameScore(g,null);
-  let h=`<div class="sh-sub">${esc(g.date||'')}${g.note?' · '+esc(g.note):''} · ${esc(liveLabel(g))}${g.archived?' · archived':''}</div>`;
+  let h=`<div class="sh-sub">${esc(g.date||'')}${g.note?' · '+esc(g.note):''} · ${esc(liveLabel(g))}${g.archived?' · archived':''}</div>`+keeperLine(g);
 
   h+=`<table class="linescore mono" style="margin-bottom:14px"><thead><tr><th scope="col" style="text-align:left;padding-left:8px">Team</th>`;
   for(let i=1;i<=innings;i++) h+=`<th scope="col">${i}</th>`;
@@ -2392,7 +2393,10 @@ const ls={ get(k){ try{return localStorage.getItem(k);}catch(e){return null;} },
            set(k,v){ try{ v==null?localStorage.removeItem(k):localStorage.setItem(k,v);}catch(e){} } };
 const LEAGUE_PIN='2325';
 function mgrOk(){ return ls.get(MGRK)===LEAGUE_PIN; }
-function role(){ const r=ls.get(ROLEK); if(r==='manager' && !mgrOk()) return 'watch'; return ['watch','score','captain','manager'].includes(r)?r:null; }
+const CAPOKK='sb_cap_ok';
+function capLocked(){ return !!(DB.meta.capLock && DB.meta.capPin); }
+function capOk(){ return !capLocked() || ls.get(CAPOKK)===DB.meta.capPin || mgrOk(); }
+function role(){ const r=ls.get(ROLEK); if(r==='manager' && !mgrOk()) return 'watch'; if(r==='captain' && !capOk()) return 'watch'; return ['watch','score','captain','manager'].includes(r)?r:null; }
 const ROLE_LABEL={watch:'👀 Watching', score:'✏️ Scoring', captain:'🧢 Captain', manager:'🛠 League'};
 const TABS={
   watch:  [['games','⚾','Games'],['standings','🏆','Standings'],['stats','📊','Stats']],
@@ -2408,6 +2412,10 @@ function openPicker(step){
     h=`<h2>Your team</h2><div class="teamgrid">`+ts.map(t=>`<button class="bigchoice" onclick="setCaptain('${esc(t.id)}')">${dot(t)} ${esc(t.name)}</button>`).join('')+`</div>`
       +(ts.length?'':`<div style="opacity:.8">No teams yet.</div>`)
       +`<button class="small" onclick="openPicker()">‹ Back</button>`;
+  }else if(step==='cappin'){
+    h=`<h2>Captain PIN</h2><input class="inp mono" id="pinIn" inputmode="numeric" aria-label="PIN" onkeydown="if(event.key==='Enter')checkCapPin()" oninput="if(this.value===DB.meta.capPin)checkCapPin()" style="max-width:220px;font-size:28px;text-align:center" autocomplete="off">
+      <div style="height:14px"></div><button class="bigchoice" style="justify-content:center;max-width:220px" onclick="checkCapPin()">Go</button>
+      <button class="small" onclick="openPicker()">‹ Back</button>`;
   }else if(step==='pin'){
     h=`<h2>League PIN</h2><input class="inp mono" id="pinIn" inputmode="numeric" maxlength="4" aria-label="PIN" oninput="if(this.value.length===4)checkPin()" onkeydown="if(event.key==='Enter')checkPin()" style="max-width:220px;font-size:28px;text-align:center" autocomplete="off">
       <div style="height:14px"></div><button class="bigchoice" style="justify-content:center;max-width:220px" onclick="checkPin()">Go</button>
@@ -2424,11 +2432,17 @@ function openPicker(step){
 }
 function closePicker(){ $('#picker').hidden=true; $('#app').removeAttribute('aria-hidden'); }
 function setRole(r){
+  if(r==='captain' && !capOk()){ openPicker('cappin'); return; }
   if(r==='captain' && !team(ls.get(CAPK))){ ls.set(ROLEK,'captain'); openPicker('captain'); return; }
   if(r==='manager' && !mgrOk()){ openPicker('pin'); return; }
   ls.set(ROLEK,r); ui.tab=TABS[r][0][0]; closePicker(); render({resetScroll:true});
 }
 function setCaptain(id){ ls.set(CAPK,id); ls.set(ROLEK,'captain'); ui.tab='team'; closePicker(); render({resetScroll:true}); }
+function checkCapPin(){
+  const v=($('#pinIn').value||'').trim();
+  if(v===DB.meta.capPin){ ls.set(CAPOKK,v); setRole('captain'); }
+  else{ $('#pinIn').value=''; toast('Wrong PIN'); }
+}
 function checkPin(){
   const v=($('#pinIn').value||'').trim();
   if(v===LEAGUE_PIN){ ls.set(MGRK,v); ls.set(ROLEK,'manager'); ui.tab='manage'; closePicker(); render({resetScroll:true}); }
@@ -2498,6 +2512,7 @@ function liveCard(g){
     ${row('away')}${row('home')}
     <div class="live-foot">${miniDiamond(s.runners)}<div>${s.batter?`At bat: <b>${esc(pname(s.batter))}</b>`:''}
       ${g.type==='playoff'?'<div><span class="tagpill">Playoff</span></div>':''}</div></div>
+    ${keeperLine(g)}
   </button>`;
 }
 function gameRow(g){
@@ -2750,7 +2765,44 @@ function pickScoreGame(gid){
     `<button class="bigchoice" style="max-width:none;border:1px solid var(--grid-soft)" onclick="startScoring('${gid}','away')">${tlabel(g.away)}&nbsp;captain</button>
      <button class="bigchoice" style="max-width:none;border:1px solid var(--grid-soft)" onclick="startScoring('${gid}','home')">${tlabel(g.home)}&nbsp;captain</button>`);
 }
-function startScoring(gid,book){ navPush(); setActiveGameId(gid); setKeeperRole(book); ui.book=book; ui.scorecard=false; closeSheet(); render({resetScroll:true}); }
+const KNAMEK='sb_keeper_name', DEVK='sb_device';
+function deviceId(){ let d=ls.get(DEVK); if(!d){ d=uid('d'); ls.set(DEVK,d); } return d; }
+function keeperOf(g,side){ return ((g.keepers||{})[side])||null; }
+function isMyBook(g,side){ const k=keeperOf(g,side); return !!k && k.dev===deviceId(); }
+function askKeeper(gid,book){
+  const g=game(gid); if(!g) return;
+  const cur=keeperOf(g,book);
+  openSheet('Your name',`<div class="sh-sub">Scoring for ${tlabel(g[book])}</div>
+    <input class="inp" id="kName" autocomplete="name" placeholder="First and last name" value="${esc(ls.get(KNAMEK)||'')}" onkeydown="if(event.key==='Enter')claimBook('${gid}','${book}')">
+    ${cur && cur.dev!==deviceId()?`<div class="discrep" style="margin-top:12px">⚠ <b>${esc(cur.name)}</b> is already keeping score for ${esc((team(g[book])||{}).name||'')}. Continuing replaces them.</div>`:''}
+    <div class="sheet-actions"><button class="btn seam block bigbtn" onclick="claimBook('${gid}','${book}')">${cur && cur.dev!==deviceId()?'Replace & start':'Start'}</button></div>`);
+}
+function claimBook(gid,book){
+  const g=game(gid); if(!g) return;
+  const n=($('#kName').value||'').trim().replace(/\s+/g,' ');
+  if(n.length<2){ toast('Enter your name'); $('#kName').focus(); return; }
+  const cur=keeperOf(g,book);
+  if(cur && cur.dev!==deviceId() && !confirm(`Replace ${cur.name} as ${(team(g[book])||{}).name} scorekeeper?`)) return;
+  ls.set(KNAMEK,n);
+  g.keepers=Object.assign({},g.keepers||{}); g.keepers[book]={name:n, dev:deviceId(), at:Date.now()};
+  touch(); saveLocal(); pushKeeper(gid,book);
+  startScoring(gid,book,true);
+}
+function pushKeeper(gid,book){
+  if(!cloudWritable()) return;
+  if(cloud.mode==='legacy'){ pushLegacyBlob(); return; }
+  const g=game(gid); if(!g) return;
+  cloud.fs.updateDoc(cloud.fs.doc(cloud.db,'scorebooks',cloud.code,'games',gid),{['keepers.'+book]:g.keepers[book], writer:cloud.writer, updated:Date.now()})
+    .then(()=>cloudStatus('Saved','ok')).catch(()=>pushGame(gid));
+}
+function keeperLine(g){
+  const n=['away','home'].map(sd=>keeperOf(g,sd)).filter(Boolean).map(k=>esc(k.name));
+  return n.length?`<div class="keepers">✏️ ${n.join(' · ')}</div>`:'';
+}
+function startScoring(gid,book,claimed){
+  const g0=game(gid);
+  if(!claimed && g0 && !isMyBook(g0,book)){ askKeeper(gid,book); return; }
+  navPush(); setActiveGameId(gid); setKeeperRole(book); ui.book=book; ui.scorecard=false; closeSheet(); render({resetScroll:true}); }
 function leaveGame(){ setActiveGameId(null); ui.scorecard=false; render({resetScroll:true}); }
 
 function fieldView(runners){
@@ -2762,7 +2814,15 @@ function fieldView(runners){
     <span class="sr-only">${runners.length?runners.map(r=>r.name+' on '+ORD(r.base)).join(', '):'Bases empty'}</span></div>`;
 }
 function viewLiveScorer(g){
-  const book=ui.book, s=liveNow(g,book), sc=gameScore(g,book);
+  const book=ui.book;
+  if(!g.final && !isMyBook(g,book)){
+    const k=keeperOf(g,book);
+    return `<div class="sc-fill" style="display:flex;flex-direction:column;justify-content:center;text-align:center;gap:14px">
+      <div style="font-size:21px;font-weight:600">${k?`<b>${esc(k.name)}</b> is keeping score for ${tlabel(g[book])} now.`:`Enter your name to keep score.`}</div>
+      ${k?'':`<button class="btn seam block bigbtn" onclick="askKeeper('${g.id}','${book}')">Enter name</button>`}
+      <button class="btn ghost block" onclick="leaveGame()">‹ Games</button></div>`;
+  }
+  const s=liveNow(g,book), sc=gameScore(g,book);
   const inns=g.innings||INN_MIN;
   const half=g.final?'Final':(s.half==='top'?'Top ':'Bot ')+ORD_INN(s.inning);
   const side=x=>`<div class="t${s.side===x&&!g.final?' bat':''}">${dot(team(g[x]))}<span class="nm">${esc((team(g[x])||{}).name||'')}</span><b>${sc[x]}</b></div>`;
@@ -2813,6 +2873,7 @@ function defaultMoves(r,runners){
 }
 function playTap(r){
   const g=game(activeGameId()); if(!g) return;
+  if(!isMyBook(g,ui.book)){ render(); return; }
   const s=liveNow(g,ui.book);
   if(!s.batter){ toast('Set the batting order first'); return; }
   const moves=defaultMoves(r,s.runners);
@@ -2867,6 +2928,7 @@ function lastPlayKey(g,book){
   return best;
 }
 function undoLastPlay(){
+  { const g0=game(activeGameId()); if(g0 && !isMyBook(g0,ui.book)){ render(); return; } }
   const g=game(activeGameId()); if(!g) return;
   const book=ui.book, k=lastPlayKey(g,book);
   if(!k){ toast('Nothing to undo'); return; }
@@ -3038,6 +3100,11 @@ function mSeason(){
     <div class="hint" style="margin-bottom:14px">Everyone goes back in the pool. Stats stay.</div>
     <label class="field"><span>League name</span><input class="inp" id="stLeague" value="${esc(DB.meta.league||'')}"></label>
     <label class="field"><span>Title</span><input class="inp" id="stName" value="${esc(DB.meta.name||'')}"></label>
+    <div class="group-label">Captains</div>
+    <div class="seg" role="group" aria-label="Lock the captain screen" id="capLockSeg" style="margin-bottom:10px">
+      <button aria-pressed="${!DB.meta.capLock}" onclick="setCapLock(false)">Open to anyone</button>
+      <button aria-pressed="${!!DB.meta.capLock}" onclick="setCapLock(true)">Locked with PIN</button></div>
+    ${DB.meta.capLock?`<label class="field"><span>Captain PIN</span><input class="inp mono" id="stCapPin" inputmode="numeric" value="${esc(DB.meta.capPin||'')}"></label>`:''}
     <button class="btn block" onclick="saveMeta()">Save</button>
     <div class="group-label">Sync</div>
     <div class="row"><span class="pill">Status: <b id="cloudStatus" style="margin-left:4px">${esc(cloud.status==='off'?(cfg?'Starting…':'Device only'):cloud.status)}</b></span>
@@ -3055,7 +3122,12 @@ function mSeason(){
 function saveMeta(){
   DB.meta.league=$('#stLeague').value.trim()||DB.meta.league;
   DB.meta.name=$('#stName').value.trim()||DB.meta.name;
+  if($('#stCapPin')){ const v=$('#stCapPin').value.trim(); if(DB.meta.capLock && !v){ toast('Enter a captain PIN'); return; } DB.meta.capPin=v; }
   save(); render(); toast('Saved');
+}
+function setCapLock(on){
+  if(on && !DB.meta.capPin){ DB.meta.capLock=true; ui.mSec='season'; render(); setTimeout(()=>{ const i=$('#stCapPin'); if(i) i.focus(); },0); return; }
+  DB.meta.capLock=on; save(); render(); toast(on?'Captain screen locked':'Captain screen open');
 }
 function startNewSeason(){
   const y=curSeason();
